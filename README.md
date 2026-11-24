@@ -187,6 +187,29 @@ These are the CLI commands implemented by the application. F09 and F10 are GUI-o
 
 The same CLI commands work in PowerShell and Bash after defining the shell-specific `sf` function above. In PowerShell, quote file paths containing spaces, for example `--file '.\class notes.pdf'`.
 
+### Run the agent directly from the terminal
+
+The packaged application can run a one-shot agent request directly from command-line arguments, without defining the `sf` helper. Build the JAR first, then provide the required `--course` and `--request` options. The course must already exist in the local database, and AI-backed requests require a configured, reachable provider.
+
+PowerShell:
+
+```powershell
+java '-Dspring.main.web-application-type=none' '-Dspring.profiles.active=cli' `
+    -jar '.\target\studyforge-ai-0.1.0-SNAPSHOT.jar' `
+    agent --course EECS3221 --request "Help me study what I am weakest at."
+```
+
+macOS/Linux:
+
+```bash
+java -Dspring.main.web-application-type=none \
+  -Dspring.profiles.active=cli \
+  -jar target/studyforge-ai-0.1.0-SNAPSHOT.jar \
+  agent --course EECS3221 --request "Help me study what I am weakest at."
+```
+
+The agent accepts a course code and a request as CLI options; it does not currently read task files or standard input. See `sf agent --help` for the supported options.
+
 ## Choose a local or hosted AI provider
 
 AI features require a reachable configured provider. Deterministic course, material, and progress features remain available without AI. The AI status command reports which provider and model the CLI process is using:
