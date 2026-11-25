@@ -19,12 +19,12 @@ StudyForge is a course-scoped study workspace for importing materials, asking gr
 
 For a fast review of the submitted project:
 
-1. Read the [Stage 2 report](stage2-report.pdf) for feature mapping, architecture, design changes, and verification results.
+1. Read the [Stage 2 report with video-derived CLI evidence](Stage2-report.pdf) for feature mapping, architecture, design changes, and verification results.
 2. Use the [F01-F15 demonstration index](docs/stage2/demo-index.md) to open the feature videos. The index identifies GUI-only workflows and CLI coverage.
 3. To run StudyForge locally, follow [Run the web application](#run-the-web-application). The course workspace opens at [http://localhost:8080](http://localhost:8080).
 4. To inspect the command-line workflows, follow [Run the CLI](#run-the-cli), then use the [F01-F15 command guide](#f01-f15-feature-and-cli-guide).
 
-The [PDF report](stage2-report.pdf) is the authoritative Stage 2 report and the sole report deliverable. No editable Markdown report source is retained in the repository.
+The [105-page PDF report](Stage2-report.pdf) is the complete Stage 2 report. Its appendix includes frames from the linked feature videos, supplemental frames from the newly supplied CLI recordings, and two clearly labeled direct CLI captures for F07 flashcard listing and review. The report ends with a three-page CLI evidence index (PDF pages 21-23, before the CLI screenshots) describing all 82 CLI evidence pages and giving both PDF and CLI appendix page numbers. No editable Markdown report source is retained in the repository.
 
 ## Start here
 
@@ -277,34 +277,37 @@ Other supported Gemini models are `gemini-3.8-flash` and `gemini-2.5-flash`. She
 
 ```text
 StudyForge/
-├── .github/workflows/          # CI verification
-├── .mvn/wrapper/               # Maven Wrapper configuration
-├── docs/
-│   ├── architecture-diagram.md # Current implementation architecture
-│   ├── reference/              # Assignment and proposal references
-│   ├── stage1/                 # Original feature specifications and UML
-│   └── stage2/                 # Report evidence, demos, and updated UML
-├── scripts/
-│   ├── demo-fixtures/          # Sample material for CLI/demo workflows
-│   └── ...                     # Verification and demo-recording scripts
-├── src/
-│   ├── main/java/ca/yorku/eecs3311/coursepilot/
-│   │   ├── application/        # Use cases, shared services, and DTOs
-│   │   ├── cli/                 # Picocli commands
-│   │   ├── domain/              # Learning entities and domain rules
-│   │   ├── infrastructure/      # Persistence, document processing, AI adapters
-│   │   └── web/                 # Spring MVC controllers and view models
-│   ├── main/resources/
-│   │   ├── static/              # CSS and JavaScript
-│   │   └── templates/           # Thymeleaf views
-│   └── test/                    # Unit, service, MVC tests, and fixtures
-├── .env.example                 # Safe local configuration template
-├── .gitignore
-├── mvnw                         # Unix Maven Wrapper launcher
-├── mvnw.cmd                     # Windows Maven Wrapper launcher
-├── pom.xml
-├── README.md
-└── stage2-report.pdf
+|-- .github/workflows/          # CI verification
+|-- .mvn/wrapper/               # Maven Wrapper configuration
+|-- docs/
+|   |-- architecture-diagram.md # Current implementation architecture
+|   |-- reference/              # Assignment and proposal references
+|   |-- stage1/                 # Original feature specifications and UML
+|   `-- stage2/                 # Report evidence, demos, and updated UML
+|       |-- uml/
+|       |-- demo-index.md
+|       `-- ...                 # Report and supporting evidence
+|-- scripts/
+|   |-- demo-fixtures/          # Sample material for CLI/demo workflows
+|   `-- ...                     # Verification and demo-recording scripts
+|-- src/
+|   |-- main/java/ca/yorku/eecs3311/coursepilot/
+|   |   |-- application/        # Use cases, shared services, and DTOs
+|   |   |-- cli/                # Picocli commands
+|   |   |-- domain/             # Learning entities and domain rules
+|   |   |-- infrastructure/     # Persistence, document processing, AI adapters
+|   |   `-- web/                # Spring MVC controllers and view models
+|   |-- main/resources/
+|   |   |-- static/             # CSS and JavaScript
+|   |   `-- templates/          # Thymeleaf views
+|   `-- test/                   # Unit, service, MVC tests, and fixtures
+|-- .env.example                # Safe local configuration template
+|-- .gitignore
+|-- mvnw                        # Unix Maven Wrapper launcher
+|-- mvnw.cmd                    # Windows Maven Wrapper launcher
+|-- pom.xml
+|-- README.md
+`-- Stage2-report.pdf           # Complete Stage 2 report with CLI evidence
 ```
 
 The tree shows the published project structure. Runtime data, personal configuration, build output, and local tooling are created or kept locally and are not part of the repository.
@@ -314,7 +317,7 @@ The tree shows the published project structure. Runtime data, personal configura
 - [Stage 1 feature specifications](docs/stage1/02-feature-specifications.md)
 - [Stage 1 architecture](docs/stage1/07-architecture.md)
 - [Current implementation architecture diagram](docs/architecture-diagram.md)
-- [Stage 2 implementation report (PDF)](stage2-report.pdf)
+- [Stage 2 implementation report with video-derived CLI evidence (PDF)](Stage2-report.pdf)
 - [F01-F15 demo index](docs/stage2/demo-index.md)
 - [Weekly commit summary](docs/stage2/weekly-commit-summary.md)
 - [AI collaboration and usage record](docs/stage2/ai-collaboration-log.md)
