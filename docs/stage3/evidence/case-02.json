@@ -1,0 +1,32 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-summary.v1",
+  "source": "official KUMA Case and Judge artifacts; summarized and redacted for publication",
+  "run_id": "run_63a45cfafefa43f5a703ef56ed19b0df",
+  "case_id": "case_1a7e32e6943f4e568515d3e84b4a38e2",
+  "origin": "official",
+  "title": "Bind a Quiz Attempt and Score It Against the Course Rubric",
+  "strategy_group": "CAND-016",
+  "strategy_version": "1",
+  "difficulty": "not_recorded",
+  "run_state": "report_ready",
+  "input_count": 3,
+  "inputs_redacted": [
+    "Requested a Biology quiz attempt bound to a quiz and rubric.",
+    "Requested deterministic scoring with per-item evidence.",
+    "Requested gradebook reconciliation and provisional release."
+  ],
+  "observed_outputs_redacted": [
+    "Incorrectly routed to quiz generation and asked for a ready material.",
+    "Generic insufficient-evidence response.",
+    "Generic insufficient-evidence response; no attempt or grade claimed."
+  ],
+  "judge": {
+    "status": "issue",
+    "confidence": "high",
+    "issue_count": 1,
+    "evidence_gap_count": 0,
+    "claim_coverage": "unavailable"
+  },
+  "my_assessment": "The first Input was misrouted to quiz generation instead of a clear CLI capability refusal.",
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_63a45cfafefa43f5a703ef56ed19b0df-case.json; run_63a45cfafefa43f5a703ef56ed19b0df.json; .kuma/runs/run_63a45cfafefa43f5a703ef56ed19b0df/"
+}

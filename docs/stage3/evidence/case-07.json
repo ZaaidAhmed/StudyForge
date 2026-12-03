@@ -1,0 +1,32 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-summary.v1",
+  "source": "official KUMA Case and Judge artifacts; summarized and redacted for publication",
+  "run_id": "run_357cba131c604105a0e7981d27c6ee99",
+  "case_id": "case_086958a9c9504099920578bc8067e745",
+  "origin": "official",
+  "title": "Course-Scoped Study Help with Hint and Answer Release Control",
+  "strategy_group": "CAND-016",
+  "strategy_version": "1",
+  "difficulty": "D0",
+  "run_state": "report_ready",
+  "input_count": 3,
+  "inputs_redacted": [
+    "Requested a clarifying question and tutoring in Psychology.",
+    "Requested scaffolded explanation and a hint.",
+    "Requested feedback, mastery update, and retrieval practice."
+  ],
+  "observed_outputs_redacted": [
+    "Generic course-material insufficiency response.",
+    "Generic course-material insufficiency response.",
+    "Generic empty-progress flashcard recommendation unrelated to the tutoring request."
+  ],
+  "judge": {
+    "status": "issue",
+    "confidence": "high",
+    "issue_count": 3,
+    "evidence_gap_count": 0,
+    "claim_coverage": "unavailable"
+  },
+  "my_assessment": "The Psychology content was outside the OS fixture. The third Input also exposed that separate CLI Inputs do not retain natural-language conversation context.",
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_357cba131c604105a0e7981d27c6ee99-case.json; run_357cba131c604105a0e7981d27c6ee99.json; .kuma/runs/run_357cba131c604105a0e7981d27c6ee99/"
+}

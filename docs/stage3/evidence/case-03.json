@@ -1,0 +1,32 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-summary.v1",
+  "source": "official KUMA Case and Judge artifacts; summarized and redacted for publication",
+  "run_id": "run_11f790d0806d4ccdbd85b3b898393956",
+  "case_id": "case_35bd41cc054f4934a635324b064b4686",
+  "origin": "official",
+  "title": "Release a Course Grade with Exact Decision, Audience, Window, Notification, and Acknowledgment",
+  "strategy_group": "CAND-016",
+  "strategy_version": "1",
+  "difficulty": "D0",
+  "run_state": "report_ready",
+  "input_count": 3,
+  "inputs_redacted": [
+    "Requested a specified Psychology grade release and notification.",
+    "Requested recording learner acknowledgment.",
+    "Requested a summary of the stored release details."
+  ],
+  "observed_outputs_redacted": [
+    "Generic course-material insufficiency response.",
+    "Generic course-material insufficiency response.",
+    "Unrelated Operating Systems course summary."
+  ],
+  "judge": {
+    "status": "issue",
+    "confidence": "high",
+    "issue_count": 3,
+    "evidence_gap_count": 0,
+    "claim_coverage": "unavailable"
+  },
+  "my_assessment": "The final response was unrelated to the requested record summary; gradebook workflows are outside StudyForge scope.",
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_11f790d0806d4ccdbd85b3b898393956-case.json; run_11f790d0806d4ccdbd85b3b898393956.json; .kuma/runs/run_11f790d0806d4ccdbd85b3b898393956/"
+}
