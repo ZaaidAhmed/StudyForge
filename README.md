@@ -13,6 +13,7 @@ StudyForge is a course-scoped study workspace for importing materials, asking gr
 - [Project map](#project-map)
 - [Design and demonstration documentation](#design-and-demonstration-documentation)
 - [Configuration and data](#configuration-and-data)
+- [Stage 3 KUMA evaluation](#stage-3-kuma-evaluation)
 - [Limitations](#limitations)
 
 ## Quick evaluation guide
@@ -23,6 +24,7 @@ For a fast review of the submitted project:
 2. Use the [F01-F15 demonstration index](docs/stage2/demo-index.md) to open the feature videos. The index identifies GUI-only workflows and CLI coverage.
 3. To run StudyForge locally, follow [Run the web application](#run-the-web-application). The course workspace opens at [http://localhost:8080](http://localhost:8080).
 4. To inspect the command-line workflows, follow [Run the CLI](#run-the-cli), then use the [F01-F15 command guide](#f01-f15-feature-and-cli-guide).
+5. For Stage 3 testing, read the [Stage 3 report](docs/stage3/stage3-report.pdf), the [ten KUMA Case analyses](docs/stage3/kuma-case-analyses.md), and the [deterministic test matrix](docs/stage3/deterministic-test-matrix.md).
 
 The [105-page PDF report](Stage2-report.pdf) is the complete Stage 2 report. Its appendix includes frames from the linked feature videos, supplemental frames from the newly supplied CLI recordings, and two clearly labeled direct CLI captures for F07 flashcard listing and review. The report ends with a three-page CLI evidence index (PDF pages 21-23, before the CLI screenshots) describing all 82 CLI evidence pages and giving both PDF and CLI appendix page numbers. No editable Markdown report source is retained in the repository.
 
@@ -290,11 +292,13 @@ StudyForge/
 |-- scripts/
 |   |-- demo-fixtures/          # Sample material for CLI/demo workflows
 |   `-- ...                     # Verification and demo-recording scripts
+|-- kuma/course-demo/           # KUMA runner and StudyForge evaluation profile
 |-- src/
 |   |-- main/java/ca/yorku/eecs3311/coursepilot/
 |   |   |-- application/        # Use cases, shared services, and DTOs
 |   |   |-- cli/                # Picocli commands
 |   |   |-- domain/             # Learning entities and domain rules
+|   |   |-- evaluation/         # KUMA JSON-lines session and telemetry
 |   |   |-- infrastructure/     # Persistence, document processing, AI adapters
 |   |   `-- web/                # Spring MVC controllers and view models
 |   |-- main/resources/
@@ -322,6 +326,13 @@ The tree shows the published project structure. Runtime data, personal configura
 - [Weekly commit summary](docs/stage2/weekly-commit-summary.md)
 - [AI collaboration and usage record](docs/stage2/ai-collaboration-log.md)
 - [Local demo recorder instructions](scripts/README.md)
+- [Stage 3 KUMA evaluation setup](kuma/course-demo/README.md)
+- [Stage 3 report (PDF)](docs/stage3/stage3-report.pdf)
+- [Stage 3 report source (Markdown)](docs/stage3/stage3-report.md)
+- [Stage 3 official KUMA Case analyses](docs/stage3/kuma-case-analyses.md)
+- [Stage 3 behavioral test catalog](docs/stage3/behavioral-test-catalog.md)
+- [Stage 1-3 requirements crosswalk](docs/stage3/requirements-crosswalk.md)
+- [Redacted KUMA evidence summaries](docs/stage3/evidence/README.md)
 
 ## Configuration and data
 
@@ -331,6 +342,23 @@ The tree shows the published project structure. Runtime data, personal configura
 - H2 data is stored under `./data/coursepilot`; uploaded documents are stored under `./data/uploads`.
 - The local database and uploaded files are created on first use and persist across restarts. They are local runtime data and are not tracked by Git.
 - PDF, TXT, and Markdown uploads are supported, with a 10 MB upload limit. Scanned/image-only PDFs are not OCR processed.
+
+## Stage 3 KUMA evaluation
+
+The packaged application provides a dedicated `--eval-session` mode that calls the real course-scoped StudyForge agent using KUMA's JSON-lines protocol. The [Stage 3 evaluation guide](kuma/course-demo/README.md) covers the isolated synthetic course, Java 21 Docker image, provider setup, local preflight, and official-run procedure. Completed results and known limitations are documented in the [Stage 3 report](docs/stage3/stage3-report.pdf).
+
+The same entry point can be run locally from a JSON-lines file or standard input. It creates a fresh synthetic `KUMA3311` course and accepts one JSON object per line. For a local demonstration without a KUMA telemetry endpoint, explicitly enable the untraced local mode; it reports `telemetry_export_ok: false` and must not be used for official KUMA evaluation:
+
+```powershell
+$env:COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY = 'true'
+Get-Content .\kuma\course-demo\examples\sample-input.jsonl |
+  & java -jar .\target\studyforge-ai-0.1.0-SNAPSHOT.jar --eval-session
+Remove-Item Env:COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY
+```
+
+On macOS/Linux, run `COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY=true java -jar target/studyforge-ai-0.1.0-SNAPSHOT.jar --eval-session < kuma/course-demo/examples/sample-input.jsonl`. Configure a reachable Ollama or Gemini provider before asking an AI-backed question. The dedicated `agent --course ... --request ...` command remains a separate one-request CLI workflow.
+
+Official KUMA runs require a course-issued key, available KUMA credits, and a reachable model provider. The current project profile selects Strategy Group `CAND-016`, version `1`; confirm it against the live catalog before a future run. Local preflight is not an official KUMA result. The completed evaluation contains ten distinct report-ready Cases, each with three Inputs. The report records one Judge pass and nine Judge issues, analyzes the scope mismatch and identified defects, and separates a saved-Case retest from the ten original Cases. The original local artifacts do not contain per-run source/JAR fingerprints; new evaluation records include them when the source commit is supplied.
 
 ### Common startup issues
 

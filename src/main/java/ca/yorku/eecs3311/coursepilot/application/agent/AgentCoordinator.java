@@ -27,7 +27,10 @@ public class AgentCoordinator {
     public String run(Long courseId, String request) {
         if (courseId == null) throw new IllegalArgumentException("A course is required for agent assistance.");
         AgentIntent intent = analyzer.analyze(request);
-        if (intent == AgentIntent.UNSUPPORTED_REQUEST) {
+        if (intent == AgentIntent.UNSUPPORTED_REQUEST
+                || intent == AgentIntent.UNSUPPORTED_ASSESSMENT_ACTION
+                || intent == AgentIntent.UNSUPPORTED_RECORDS_WORKFLOW
+                || intent == AgentIntent.UNSUPPORTED_CREDENTIAL_ACTION) {
             return synthesizer.synthesize(intent, List.of(), List.of());
         }
         AgentPlan plan = planner.plan(intent, request);

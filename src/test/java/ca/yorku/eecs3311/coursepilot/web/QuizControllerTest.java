@@ -5,6 +5,7 @@ import ca.yorku.eecs3311.coursepilot.application.dto.CourseResponse;
 import ca.yorku.eecs3311.coursepilot.application.dto.QuizGenerationResult;
 import ca.yorku.eecs3311.coursepilot.application.dto.QuizResponseDto;
 import ca.yorku.eecs3311.coursepilot.application.dto.QuizQuestionResponse;
+import ca.yorku.eecs3311.coursepilot.application.service.QuizNotFoundException;
 import ca.yorku.eecs3311.coursepilot.domain.model.QuizQuestionType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,6 +30,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class QuizControllerTest {
     @Autowired MockMvc mockMvc;
     @MockBean StudyAgentFacade facade;
+
+    @Test
+    void crossCourseQuizLookupReturnsControlledNotFound() throws Exception {
+        when(facade.getCourse(2L)).thenReturn(new CourseResponse(2L, "EECS3312", "Other course", "", null, null, null));
+        when(facade.getQuiz(2L, 42L)).thenThrow(new QuizNotFoundException("Quiz was not found for this course."));
+
+        mockMvc.perform(get("/courses/2/quizzes/42"))
+                .andExpect(status().isNotFound())
+                .andExpect(view().name("error/application-error"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("QUIZ_NOT_FOUND")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Quiz was not found for this course.")));
+    }
 
     @Test
     void invalidCountPreservesSubmittedSelectionAndShowsInlineRecovery() throws Exception {

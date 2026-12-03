@@ -3,6 +3,9 @@ package ca.yorku.eecs3311.coursepilot.web;
 import ca.yorku.eecs3311.coursepilot.application.service.CourseNotFoundException;
 import ca.yorku.eecs3311.coursepilot.application.service.DuplicateCourseCodeException;
 import ca.yorku.eecs3311.coursepilot.application.service.DocumentNotFoundException;
+import ca.yorku.eecs3311.coursepilot.application.service.QuizAttemptNotFoundException;
+import ca.yorku.eecs3311.coursepilot.application.service.QuizNotFoundException;
+import ca.yorku.eecs3311.coursepilot.application.service.QuizQuestionNotFoundException;
 import ca.yorku.eecs3311.coursepilot.application.error.ApplicationException;
 import ca.yorku.eecs3311.coursepilot.application.error.ApplicationErrorCode;
 import org.slf4j.Logger;
@@ -39,6 +42,33 @@ public class GlobalExceptionHandler {
     public String documentNotFound(DocumentNotFoundException exception, Model model) {
         model.addAttribute("errorTitle", "Material not found");
         model.addAttribute("errorCode", ApplicationErrorCode.DOCUMENT_NOT_FOUND.name());
+        model.addAttribute("errorMessage", exception.getMessage());
+        return "error/application-error";
+    }
+
+    @ExceptionHandler(QuizNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String quizNotFound(QuizNotFoundException exception, Model model) {
+        model.addAttribute("errorTitle", "Quiz not found");
+        model.addAttribute("errorCode", ApplicationErrorCode.QUIZ_NOT_FOUND.name());
+        model.addAttribute("errorMessage", exception.getMessage());
+        return "error/application-error";
+    }
+
+    @ExceptionHandler(QuizAttemptNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String quizAttemptNotFound(QuizAttemptNotFoundException exception, Model model) {
+        model.addAttribute("errorTitle", "Quiz attempt not found");
+        model.addAttribute("errorCode", ApplicationErrorCode.QUIZ_ATTEMPT_NOT_FOUND.name());
+        model.addAttribute("errorMessage", exception.getMessage());
+        return "error/application-error";
+    }
+
+    @ExceptionHandler(QuizQuestionNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public String quizQuestionNotFound(QuizQuestionNotFoundException exception, Model model) {
+        model.addAttribute("errorTitle", "Quiz question not found");
+        model.addAttribute("errorCode", ApplicationErrorCode.QUIZ_QUESTION_NOT_FOUND.name());
         model.addAttribute("errorMessage", exception.getMessage());
         return "error/application-error";
     }

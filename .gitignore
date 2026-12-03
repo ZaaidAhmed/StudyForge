@@ -13,6 +13,12 @@ config.local.json
 .idea/
 .vscode/
 scripts/node_modules/
+kuma/course-demo/my-agent.jar
+kuma/course-demo/results/
+kuma/course-demo/.venv/
+kuma/course-demo/strategy-catalog.json
+__pycache__/
+*.py[cod]
 *.iml
 .DS_Store
 Thumbs.db

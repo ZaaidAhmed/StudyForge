@@ -5,6 +5,7 @@ import ca.yorku.eecs3311.coursepilot.application.ai.LlmClient;
 import ca.yorku.eecs3311.coursepilot.application.ai.LlmRequest;
 import ca.yorku.eecs3311.coursepilot.application.ai.LlmResponse;
 import ca.yorku.eecs3311.coursepilot.config.AiProperties;
+import ca.yorku.eecs3311.coursepilot.evaluation.EvaluationTelemetry;
 
 /** Delegates each operation to the provider currently selected in AiProperties. */
 public class RoutingLlmClient implements LlmClient {
@@ -22,7 +23,17 @@ public class RoutingLlmClient implements LlmClient {
     }
 
     @Override
-    public LlmResponse generate(LlmRequest request) { return delegate().generate(request); }
+    public LlmResponse generate(LlmRequest request) {
+        EvaluationTelemetry.ModelSpan span = EvaluationTelemetry.startModel(request, properties.getProvider(), properties.getModel());
+        try {
+            LlmResponse response = delegate().generate(request);
+            EvaluationTelemetry.finishModel(span, response, null);
+            return response;
+        } catch (RuntimeException exception) {
+            EvaluationTelemetry.finishModel(span, null, exception);
+            throw exception;
+        }
+    }
 
     @Override
     public LlmAvailability checkAvailability() { return delegate().checkAvailability(); }

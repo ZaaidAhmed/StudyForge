@@ -92,6 +92,38 @@ class WrongAnswerExplanationServiceTest {
         verify(llm, never()).generate(any());
     }
 
+    @Test
+    void attemptScopedExplanationRejectsQuizFromAnotherCourseBeforeLoadingAttempt() {
+        when(quizzes.findOwned(4L, 99L)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> attemptScopedService.explain(99L, 4L, 55L, 10L))
+                .isInstanceOf(QuizNotFoundException.class);
+        verifyNoInteractions(attempts, llm);
+    }
+
+    @Test
+    void attemptScopedExplanationRejectsAttemptFromAnotherCourseOrQuizBeforeCallingAi() {
+        Quiz quiz = quizWithQuestion(10L);
+        when(quizzes.findOwned(4L, 2L)).thenReturn(Optional.of(quiz));
+        when(attempts.findOwned(55L, 4L, 2L)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> attemptScopedService.explain(2L, 4L, 55L, 10L))
+                .isInstanceOf(QuizAttemptNotFoundException.class);
+        verifyNoInteractions(llm);
+    }
+
+    @Test
+    void attemptScopedExplanationRejectsQuestionNotOwnedByQuiz() {
+        Quiz quiz = quizWithQuestion(10L);
+        QuizAttempt attempt = mock(QuizAttempt.class);
+        when(quizzes.findOwned(4L, 2L)).thenReturn(Optional.of(quiz));
+        when(attempts.findOwned(55L, 4L, 2L)).thenReturn(Optional.of(attempt));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> attemptScopedService.explain(2L, 4L, 55L, 999L))
+                .isInstanceOf(QuizQuestionNotFoundException.class);
+        verifyNoInteractions(llm);
+    }
+
     private Quiz quizWithQuestion(Long id) {
         Quiz quiz = mock(Quiz.class);
         QuizQuestion question = mock(QuizQuestion.class);

@@ -4,6 +4,7 @@ import ca.yorku.eecs3311.coursepilot.application.dto.DocumentResponse;
 import ca.yorku.eecs3311.coursepilot.application.dto.ProgressSummary;
 import ca.yorku.eecs3311.coursepilot.application.dto.StudyPlanResponse;
 import ca.yorku.eecs3311.coursepilot.application.service.*;
+import ca.yorku.eecs3311.coursepilot.evaluation.EvaluationTelemetry;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 @Component
 public class AgentToolManager {
     private static final Logger log = LoggerFactory.getLogger(AgentToolManager.class);
@@ -50,6 +50,18 @@ public class AgentToolManager {
     }
 
     public AgentTool.ToolResult execute(AgentPlanStep step, Long courseId) {
+        EvaluationTelemetry.ToolSpan span = EvaluationTelemetry.startTool(step.tool(), step.parameters());
+        try {
+            AgentTool.ToolResult result = executeStep(step, courseId);
+            EvaluationTelemetry.finishTool(span, result.output(), result.success());
+            return result;
+        } catch (RuntimeException exception) {
+            EvaluationTelemetry.failTool(span);
+            throw exception;
+        }
+    }
+
+    private AgentTool.ToolResult executeStep(AgentPlanStep step, Long courseId) {
         try {
             String output = switch (step.tool()) {
                 case "COURSE_SEARCH" -> {

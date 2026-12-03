@@ -1,0 +1,1 @@
+kuma-defuzex[otlp]==0.3.10

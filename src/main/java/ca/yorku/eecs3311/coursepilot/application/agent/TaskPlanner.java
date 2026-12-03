@@ -41,7 +41,8 @@ public class TaskPlanner {
             }
             case STUDY_PLAN_CREATION -> new AgentPlan(intent, List.of(new AgentPlanStep("CREATE_STUDY_PLAN", Map.of())));
             case PROGRESS_REVIEW -> new AgentPlan(intent, List.of(new AgentPlanStep("GET_PROGRESS", Map.of())));
-            case UNSUPPORTED_REQUEST -> new AgentPlan(intent, List.of());
+            case UNSUPPORTED_ASSESSMENT_ACTION, UNSUPPORTED_RECORDS_WORKFLOW,
+                    UNSUPPORTED_CREDENTIAL_ACTION, UNSUPPORTED_REQUEST -> new AgentPlan(intent, List.of());
         };
     }
 }

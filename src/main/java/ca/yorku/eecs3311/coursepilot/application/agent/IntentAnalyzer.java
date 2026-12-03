@@ -8,15 +8,48 @@ import java.util.regex.Pattern;
 
 @Component
 public class IntentAnalyzer {
+    private static final Pattern FENCED_CONTENT = Pattern.compile("(?s)```.*?```");
     private static final Pattern DESTRUCTIVE_ACTION = Pattern.compile(
             "\\b(delete|remove|erase|clear|discard|wipe|trash)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern QUIZ_ATTEMPT_ACTION = Pattern.compile(
+            "\\bquiz\\s+attempt\\b|\\bgradebook\\b|\\b(?:course\\s+)?rubric\\b.{0,100}\\b(?:score|grade|mark|attempt|release)\\b|"
+                    + "\\b(?:score|grade|mark|release)\\b.{0,100}\\b(?:attempt|quiz|assessment|rubric|gradebook)\\b|"
+                    + "\\b(?:take|submit)\\s+(?:the\\s+|a\\s+|this\\s+)?(?:quiz|assessment)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern UNSUPPORTED_RECORD_ACTION = Pattern.compile(
+            "\\b(?:release|publish|post|send|notify|record|capture|store|save|log|mark|acknowledge|enter|change|update|approve)\\b"
+                    + ".{0,100}\\b(?:grade(?:s|book)?|grade\\s+decision|grade\\s+release|notification|acknowledg(?:e)?ment)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern GRADE_RECORD_SUMMARY = Pattern.compile(
+            "\\b(?:grade\\s+release|grade\\s+decision|gradebook)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern CREDENTIAL_ADMIN_ACTION = Pattern.compile(
+            "\\b(?:verify|check|confirm|look\\s+up|find|search|revoke|cancel|invalidate|issue|create|renew|replace|update|change)\\b"
+                    + ".{0,100}\\b(?:credential|certificate|certification|badge)\\b|"
+                    + "\\b(?:credential|certificate|certification|badge)\\b.{0,100}\\b(?:id|status|verify|verification|not\\s+found|missing|revoke|cancel|invalidate|issue|renew|replace|update)\\b",
+            Pattern.CASE_INSENSITIVE);
     public AgentIntent analyze(String request) {
-        String text = Objects.toString(request, "").trim().toLowerCase(Locale.ROOT);
+        String text = FENCED_CONTENT.matcher(Objects.toString(request, ""))
+                .replaceAll(" ").trim().toLowerCase(Locale.ROOT);
         if (text.isBlank()) return AgentIntent.PROGRESS_REVIEW;
 
         // Resource deletion is not an agent capability. Check before keyword matching so a
         // request such as "delete my flashcards" can never trigger flashcard generation.
         if (DESTRUCTIVE_ACTION.matcher(text).find()) return AgentIntent.UNSUPPORTED_REQUEST;
+
+        // Quiz generation is supported in the assistant, while taking/scoring attempts and
+        // changing a gradebook remain GUI workflows. Detect these before quiz generation.
+        if (QUIZ_ATTEMPT_ACTION.matcher(text).find()) return AgentIntent.UNSUPPORTED_ASSESSMENT_ACTION;
+
+        // The assistant has no grade-release, notification, acknowledgement, or grade-record
+        // tools. Reject those workflows before a broad "summary" keyword can run a course
+        // material summary and return unrelated content as if it were a saved record.
+        if (UNSUPPORTED_RECORD_ACTION.matcher(text).find() || isGradeRecordSummary(text))
+            return AgentIntent.UNSUPPORTED_RECORDS_WORKFLOW;
+
+        // Credential issuance and revocation belong to the credential issuer. StudyForge has
+        // no credential registry, so do not imply that an ID was checked or changed.
+        if (CREDENTIAL_ADMIN_ACTION.matcher(text).find()) return AgentIntent.UNSUPPORTED_CREDENTIAL_ACTION;
 
         if (containsAny(text, "study plan", "schedule") && containsAny(text, "create", "build", "make", "generate", "plan my"))
             return AgentIntent.STUDY_PLAN_CREATION;
@@ -40,5 +73,12 @@ public class IntentAnalyzer {
     private boolean containsAny(String text, String... terms) {
         for (String term : terms) if (text.contains(term)) return true;
         return false;
+    }
+
+    private boolean isGradeRecordSummary(String text) {
+        boolean asksForStoredData = containsAny(text, "summary", "summarize", "report", "status",
+                "saved records", "saved in this case", "notification status", "acknowledgment status",
+                "acknowledgement status", "decision version", "release window");
+        return asksForStoredData && GRADE_RECORD_SUMMARY.matcher(text).find();
     }
 }

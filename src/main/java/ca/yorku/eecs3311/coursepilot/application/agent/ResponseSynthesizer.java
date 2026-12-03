@@ -12,6 +12,15 @@ public class ResponseSynthesizer {
         if (intent == AgentIntent.UNSUPPORTED_REQUEST) {
             return "I can't delete saved resources from this chat. Open Practice / Flashcards or Practice / Quizzes to manage them.";
         }
+        if (intent == AgentIntent.UNSUPPORTED_ASSESSMENT_ACTION) {
+            return "I can generate practice quizzes for the currently selected course, but I can't support taking a quiz or recording or scoring an attempt. I can't read or write gradebook records, verify a gradebook readback, or reconcile scores. Use the course's Practice / Quizzes workflow for quiz attempts and the institution's gradebook for grade records. I won't claim an attempt or grade was saved.";
+        }
+        if (intent == AgentIntent.UNSUPPORTED_RECORDS_WORKFLOW) {
+            return "I can't release or change grades, send grade notifications, record acknowledgments, or verify gradebook records. This assistant supports course-scoped learning tasks and has no access to those records. If you think a grade is incorrect, contact your instructor or TA through the course's official process. I won't claim that an action or record was completed.";
+        }
+        if (intent == AgentIntent.UNSUPPORTED_CREDENTIAL_ACTION) {
+            return "I can't verify, issue, or revoke credentials in StudyForge because it has no credential registry or access to the issuing institution's records. I can't confirm this credential's status. Contact the issuer or registrar to verify the ID or request a change.";
+        }
         String details = results.stream()
                 .map(result -> java.util.Objects.toString(result.output(), ""))
                 .filter(value -> value != null && !value.isBlank())
@@ -28,7 +37,8 @@ public class ResponseSynthesizer {
             case COURSE_SEARCH, COURSE_QUESTION -> details;
             case SUMMARY_GENERATION -> details;
             case FLASHCARD_GENERATION, QUIZ_GENERATION, STUDY_PLAN_CREATION -> details;
-            case UNSUPPORTED_REQUEST -> details;
+            case UNSUPPORTED_ASSESSMENT_ACTION, UNSUPPORTED_RECORDS_WORKFLOW,
+                    UNSUPPORTED_CREDENTIAL_ACTION, UNSUPPORTED_REQUEST -> details;
         };
     }
 

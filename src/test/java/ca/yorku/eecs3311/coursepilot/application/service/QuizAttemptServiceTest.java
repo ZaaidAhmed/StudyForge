@@ -67,4 +67,22 @@ class QuizAttemptServiceTest {
                 .hasMessageContaining("does not belong to this quiz");
         verify(attempts, never()).save(any());
     }
+
+    @Test
+    void rejectsQuizLookupOutsideTheOwningCourse() {
+        when(quizzes.findOwned(5L, 99L)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.get(99L, 5L))
+                .isInstanceOf(QuizNotFoundException.class)
+                .hasMessage("Quiz was not found for this course.");
+    }
+
+    @Test
+    void rejectsAttemptLookupOutsideTheOwningCourseAndQuiz() {
+        when(attempts.findOwned(17L, 5L, 99L)).thenReturn(Optional.empty());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.getAttempt(99L, 5L, 17L))
+                .isInstanceOf(QuizAttemptNotFoundException.class)
+                .hasMessage("Quiz attempt was not found for this course.");
+    }
 }
