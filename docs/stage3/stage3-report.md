@@ -36,11 +36,12 @@ KUMA used one isolated `KUMA3311` course with one synthetic ready Operating Syst
 
 ### Revision and reproducibility
 
-- **Source base revision:** [`f04a059dea2b4e933dff76a0ef87a7b38c066fda`](https://github.com/ZaaidAhmed/StudyForge/commit/f04a059dea2b4e933dff76a0ef87a7b38c066fda). The final local verification also included uncommitted working-tree changes; the base commit alone does not identify that full evaluated tree.
-- **Runtime:** Eclipse Temurin OpenJDK 25.0.4.1 on Windows PowerShell 5.1; Maven compiles the project with Java 21 release compatibility. Docker Desktop's Linux engine was stopped during this verification.
+- **Verified source revision:** [`e1683f978553590a66308d5c4414c1b52137e249`](https://github.com/ZaaidAhmed/StudyForge/commit/e1683f978553590a66308d5c4414c1b52137e249). The clean Java 21 GitHub Actions verification passed for this revision in [run 49708513685](https://github.com/ZaaidAhmed/StudyForge/actions/runs/49708513685).
+- **Runtime:** Eclipse Temurin OpenJDK 25.0.4.1 on Windows PowerShell 5.1; Maven compiles with Java 21 release compatibility. The GitHub Actions job used Java 21. Docker Desktop's Linux engine was unavailable during the local verification.
 - **AI provider used for the local KUMA container:** Ollama `qwen3:4b`.
 - **Official KUMA selection:** Strategy Group `CAND-016`, version `1`; three Inputs per Case. Two original runs have no saved difficulty field. The other recorded difficulties are four D0, three D1, and one D2.
-- **Current packaged JAR SHA-256:** `02406C3ED974F8550767FC16A6BEDEEB89A7E1BA9408D5B0B7BCF06C247B295C`.
+- **JAR used for the December 15 local KUMA preflight:** SHA-256 `02406C3ED974F8550767FC16A6BEDEEB89A7E1BA9408D5B0B7BCF06C247B295C`.
+- **Latest clean-package JAR SHA-256:** `62A08DA916C9D933D050AD2EA0460999C15F4EAE8B3A4117EF773F72299E8479`.
 - **Historical provenance limitation:** the saved official Run records predate the provenance fields. Their per-Run source commit and JAR hash are unavailable; the final source revision above must not be read as proof that all ten original Runs used that exact revision.
 
 From the repository root, the deterministic build and test commands are:
@@ -97,9 +98,9 @@ The following excerpts show how Codex framed the required evidence and provenanc
 
 > The source assignments confirm the required deliverables: deterministic test results, ten distinct official KUMA Case reviews, explicit behavioral requirements, failure analysis, improvements/retests, Codex collaboration evidence, and a reproducible Stage 3 report.
 
-> One material traceability gap is clear from the saved files: the ten original KUMA reports preserve Cases, responses, and Judge outcomes, but not a source commit or JAR hash for each run. I am addressing this prospectively in the runner, and I will disclose that the original run-to-revision mapping cannot be reconstructed instead of attributing every result to the final source commit.
+The ten original KUMA reports preserve Cases, responses, and Judge outcomes, but not a source commit or JAR hash for each run. I added optional commit and JAR fingerprints to the runner for future runs. The original run-to-revision mapping cannot be reconstructed, so I do not attribute those outcomes to the current source revision.
 
-> I am continuing the Stage 3 closeout: I will first reconcile the current repository state and the ten official KUMA reports, then finish the report, evidence summaries, README instructions, and final verification without spending more KUMA credits.
+I completed the Stage 3 implementation and documentation reconciliation. The revised in-scope Case profile and local preflight observations are documented separately from the original official Runs. A new official KUMA set remains unrun because the account has no available credits and the local Docker engine is unavailable.
 
 The Stage 2 [AI collaboration and usage record](../stage2/ai-collaboration-log.md) describes the broader F01-F15 development work, tools/models, human review, and usage limitations.
 
@@ -109,7 +110,7 @@ The Stage 2 [AI collaboration and usage record](../stage2/ai-collaboration-log.m
 
 | Check | Command | Result |
 |---|---|---|
-| Java clean tests and package | `.\mvnw.cmd clean package` | **246 tests; 0 failures; 0 errors; 0 skipped; BUILD SUCCESS. Temurin 25.0.4.1 compiled with Java 21 release compatibility.** |
+| Java clean tests and package | `.\mvnw.cmd clean package` | **246 tests; 0 failures; 0 errors; 0 skipped; BUILD SUCCESS.** Rerun after commit `e1683f9`; the published revision also passed Java 21 CI in [run 49708513685](https://github.com/ZaaidAhmed/StudyForge/actions/runs/49708513685). Local runtime: Temurin 25.0.4.1 with Java 21 release compatibility. |
 | KUMA runner tests | `python -m unittest -v test_evaluate.py` from `kuma/course-demo` using the pinned runner environment | **18 tests passed.** |
 | Patch whitespace check | `git diff --check` | No whitespace errors. |
 
