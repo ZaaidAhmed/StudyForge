@@ -44,4 +44,20 @@ class EvaluationSessionProtocolTest {
         assertThat(response.get("telemetry_export_ok").asBoolean()).isTrue();
         assertThat(response.size()).isEqualTo(3);
     }
+
+    @Test
+    void evaluationSessionUsesExplicitCourseCodeAndDefaultsToOperatingSystems() {
+        assertThat(EvaluationSessionRunner.requestedCourseCode("Explain deadlocks for EECS3221"))
+                .isEqualTo("EECS3221");
+        assertThat(EvaluationSessionRunner.requestedCourseCode("Explain Strategy for eecs3311"))
+                .isEqualTo("EECS3311");
+        assertThat(EvaluationSessionRunner.requestedCourseCode("Explain deadlocks"))
+                .isEqualTo("EECS3221");
+    }
+
+    @Test
+    void evaluationSessionRejectsRequestsThatNameBothCourses() {
+        assertThat(EvaluationSessionRunner.requestedCourseCode("Compare EECS3221 and EECS3311"))
+                .isNull();
+    }
 }

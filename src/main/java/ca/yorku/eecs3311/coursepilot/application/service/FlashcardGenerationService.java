@@ -169,13 +169,28 @@ public class FlashcardGenerationService {
     }
 
     private ConceptExtractionLlmResponse extractConcepts(String label, String context) {
-        try {
-            var response = parser.parse(llmClient.generate(promptBuilder.buildConceptExtractionPrompt(label, context)).content(), ConceptExtractionLlmResponse.class);
-            if (!response.concepts().isEmpty()) return response;
-            return parser.parse(llmClient.generate(promptBuilder.buildConceptExtractionRetryPrompt(label, context)).content(), ConceptExtractionLlmResponse.class);
-        } catch (RuntimeException exception) {
-            throw new InsightGenerationException("The document concepts could not be extracted safely.", exception);
+        RuntimeException lastFailure = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                var request = attempt == 0
+                        ? promptBuilder.buildConceptExtractionPrompt(label, context)
+                        : promptBuilder.buildConceptExtractionRetryPrompt(label, context);
+                var response = parser.parse(llmClient.generate(request).content(), ConceptExtractionLlmResponse.class);
+                if (response != null && !response.concepts().isEmpty()) return response;
+                lastFailure = new StructuredOutputParseException("Concept extraction returned no concepts", null);
+            } catch (LlmClientException exception) {
+                // A timeout is expensive and repeating it can stall the user; fail closed.
+                if (exception.category() == AiFailureCategory.AI_TIMEOUT) {
+                    throw new InsightGenerationException("AI timed out while extracting concepts. Try again or switch providers.", exception);
+                }
+                lastFailure = exception;
+            } catch (StructuredOutputParseException exception) {
+                lastFailure = exception;
+            } catch (RuntimeException exception) {
+                throw new InsightGenerationException("The document concepts could not be extracted safely.", exception);
+            }
         }
+        throw new InsightGenerationException("The document concepts could not be extracted safely after one recovery attempt.", lastFailure);
     }
 
     private FlashcardGenerationLlmResponse generateCards(int count, String label, String conceptContext,

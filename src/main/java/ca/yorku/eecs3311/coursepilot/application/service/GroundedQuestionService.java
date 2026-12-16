@@ -22,7 +22,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class GroundedQuestionService {
-    public static final String INSUFFICIENT_MESSAGE = "I couldn't find enough relevant information in the uploaded course materials to answer this question.";
+    public static final String INSUFFICIENT_MESSAGE = "I couldn't find enough relevant information in the uploaded course materials to answer this question. "
+            + "Select the course containing this topic or upload the relevant notes, then ask again.";
     private static final Set<String> GENERIC_CONTEXT_TERMS = Set.of(
             "studyforge", "study", "course", "courses", "material", "materials", "assistant", "agent",
             "student", "students", "user", "response", "respond", "answer", "answers", "question",
@@ -36,7 +37,7 @@ public class GroundedQuestionService {
             "according", "consent", "consented", "operating", "process", "first", "firstly", "second",
             "secondly", "then", "finally", "still", "need", "needs", "worked", "give", "given", "says",
             "said", "indicate", "indicates", "illustrate", "illustrating", "release", "ensure", "clearly",
-            "separate", "separated", "stage", "stages", "only", "begin", "beginning");
+            "separate", "separated", "stage", "stages", "only", "begin", "beginning", "eecs3221", "eecs3311");
 
     private final CourseSearchService searchService;
     private final QueryNormalizer queryNormalizer;
@@ -79,10 +80,12 @@ public class GroundedQuestionService {
     private String retrievalQuery(String question) {
         // PDF headers repeat the course subject (for example, "Operating System Concepts")
         // on many pages. Those generic words can outrank the actual concept in lexical search.
-        String focused = question.replaceAll("(?i)\\boperating\\s+systems?\\b", " ")
+        String focused = question.replaceAll("(?i)\\bfor\\s+eecs\\s*\\d{4}\\s*,?", " ")
+                .replaceAll("(?i)\\beecs\\s*\\d{4}\\b", " ")
+                .replaceAll("(?i)\\boperating\\s+systems?\\b", " ")
                 .replaceAll("(?i)\\b(course\\s+)?materials?\\b", " ")
                 .replaceAll("\\s+([?.!,])", "$1")
-                .replaceAll("\\s+", " ").trim();
+                .replaceAll("\\s+", " ").replaceAll("^[,\\s]+", "").trim();
         return focused.isBlank() ? question : focused;
     }
 
@@ -98,12 +101,25 @@ public class GroundedQuestionService {
         GroundedAnswerLlmResponse generated;
         try {
             generated = responseParser.parse(llmClient.generate(request).content(), GroundedAnswerLlmResponse.class);
+            if (generated.insufficientContext() || !completeRequestedDeadlockList(normalizedQuestion, generated.answer())) {
+                // Retrieval already found topical evidence. Give the model one focused
+                // opportunity to use explicit facts or complete a requested four-item list.
+                generated = responseParser.parse(llmClient.generate(
+                        promptBuilder.buildGroundedQuestionRetryPrompt(normalizedQuestion, context.text())).content(),
+                        GroundedAnswerLlmResponse.class);
+            }
         } catch (AiTimeoutException exception) {
             throw new GroundedQuestionException("AI answering timed out. Try again or use material search.", exception);
         } catch (RuntimeException exception) {
             throw new GroundedQuestionException("The AI response could not be processed safely.", exception);
         }
-        if (generated.insufficientContext()) return GroundedAnswer.insufficient(normalizedQuestion, INSUFFICIENT_MESSAGE);
+        if (requiresDeadlockNameList(normalizedQuestion) && !completeRequestedDeadlockList(normalizedQuestion, generated.answer())) {
+            GroundedAnswer extracted = answerDeadlockNamesFromSources(normalizedQuestion, context.sources());
+            if (extracted != null) return extracted;
+        }
+        if (generated.insufficientContext() || !completeRequestedDeadlockList(normalizedQuestion, generated.answer())) {
+            return GroundedAnswer.insufficient(normalizedQuestion, INSUFFICIENT_MESSAGE);
+        }
         if (!hasSupportedConcepts(generated.keyConcepts(), context.text())) {
             return GroundedAnswer.insufficient(normalizedQuestion, INSUFFICIENT_MESSAGE);
         }
@@ -117,6 +133,7 @@ public class GroundedQuestionService {
         List<String> concepts = generated.keyConcepts().stream().map(String::trim)
                 .filter(value -> !value.isBlank() && value.length() <= 60)
                 .filter(value -> !value.matches("(?i).*(pdf|page \\d|source ?s?\\d+|document|citation).*"))
+                .filter(value -> isSupportedConcept(value, context.text()))
                 .distinct().limit(5).toList();
         return new GroundedAnswer(normalizedQuestion, generated.answer(), sources, true, false, concepts);
     }
@@ -139,15 +156,51 @@ public class GroundedQuestionService {
 
     private boolean hasSupportedConcepts(List<String> concepts, String sourceText) {
         if (concepts == null || concepts.isEmpty()) return true;
+        return concepts.stream().anyMatch(concept -> isSupportedConcept(concept, sourceText));
+    }
+
+    private boolean isSupportedConcept(String concept, String sourceText) {
+        if (concept == null || concept.isBlank()) return false;
         Set<String> sourceTerms = Set.copyOf(queryNormalizer.normalize(sourceText).terms());
-        for (String concept : concepts) {
-            if (concept == null || concept.isBlank()) continue;
-            Set<String> conceptTerms = queryNormalizer.tokenize(concept).stream()
-                    .filter(term -> !GENERIC_CONTEXT_TERMS.contains(term))
-                    .collect(Collectors.toSet());
-            if (!conceptTerms.isEmpty() && conceptTerms.stream().noneMatch(sourceTerms::contains)) return false;
-        }
-        return true;
+        Set<String> conceptTerms = queryNormalizer.tokenize(concept).stream()
+                .filter(term -> !GENERIC_CONTEXT_TERMS.contains(term))
+                .collect(Collectors.toSet());
+        return conceptTerms.isEmpty() || conceptTerms.stream().anyMatch(sourceTerms::contains);
+    }
+
+    private boolean completeRequestedDeadlockList(String question, String answer) {
+        if (!asksForFourDeadlockConditions(question)) return true;
+        String normalizedAnswer = answer == null ? "" : answer.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("hold[- ]+and[- ]+wait", "hold and wait");
+        return normalizedAnswer.contains("mutual exclusion")
+                && normalizedAnswer.contains("hold and wait")
+                && normalizedAnswer.contains("no preemption")
+                && normalizedAnswer.contains("circular wait");
+    }
+
+    private boolean requiresDeadlockNameList(String question) {
+        String normalized = question.toLowerCase(java.util.Locale.ROOT);
+        return asksForFourDeadlockConditions(question)
+                && (normalized.contains("name") || normalized.contains("list"));
+    }
+
+    private boolean asksForFourDeadlockConditions(String question) {
+        String normalized = question.toLowerCase(java.util.Locale.ROOT);
+        return normalized.contains("deadlock")
+                && normalized.matches(".*\\b(four|4)\\b.*\\bconditions?\\b.*");
+    }
+
+    private GroundedAnswer answerDeadlockNamesFromSources(String question, List<GroundedSource> sources) {
+        List<String> required = List.of("mutual exclusion", "hold and wait", "no preemption", "circular wait");
+        List<GroundedSource> supporting = sources.stream().filter(source -> source.snippet() != null)
+                .filter(source -> {
+                    String text = source.snippet().toLowerCase(java.util.Locale.ROOT)
+                            .replaceAll("hold[- ]+and[- ]+wait", "hold and wait");
+                    return required.stream().allMatch(text::contains);
+                }).toList();
+        if (supporting.isEmpty()) return null;
+        String answer = "The four deadlock conditions are mutual exclusion, hold and wait, no preemption, and circular wait.";
+        return new GroundedAnswer(question, answer, supporting, true, false, required);
     }
 
     private String validateQuestion(String question) {

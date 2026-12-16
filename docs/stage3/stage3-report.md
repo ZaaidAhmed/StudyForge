@@ -2,7 +2,7 @@
 
 **Course:** EECS 3311<br>
 **Project:** StudyForge AI<br>
-**Report date:** December 3, 2026
+**Report date:** December 15, 2026
 **Submission repository:** [github.com/ZaaidAhmed/StudyForge](https://github.com/ZaaidAhmed/StudyForge)
 
 ## Contents
@@ -22,7 +22,7 @@
 
 For Stage 3, I added a Java JSON-lines evaluation entry point that runs the real course-scoped StudyForge agent in a persistent application session, adapted the supplied KUMA runner for a synthetic Operating Systems course, expanded deterministic tests, and reviewed ten distinct official KUMA Cases. I used Codex to inspect, implement, and verify the work, then reviewed the changes and evidence myself.
 
-The final deterministic verification recorded **232 Java tests with zero failures or errors**, a successful package build, and **18 passing KUMA-runner Python tests**. The ten official KUMA Runs each reached `report_ready` and contained three Inputs. KUMA returned one `pass` and nine `issue` outcomes, all at high confidence. I retained those outcomes and analyzed each Case individually. Many generated Cases asked for Biology, Psychology, Algebra, gradebook, or credential functions that the bounded StudyForge assistant does not provide. I therefore distinguish a safe refusal from a StudyForge defect and do not describe the KUMA score as a pass rate for supported StudyForge tasks.
+The December 15 deterministic verification recorded **246 Java tests with zero failures or errors**, a successful clean package build, and **18 passing KUMA-runner Python tests**. The ten original official KUMA Runs each reached `report_ready` and contained three Inputs. KUMA returned one `pass` and nine `issue` outcomes, all at high confidence. I retained those outcomes and analyzed each Case individually. Many generated Cases asked for Biology, Psychology, Algebra, gradebook, or credential functions that the bounded StudyForge assistant does not provide. I therefore distinguish a safe refusal from a StudyForge defect and do not describe the original KUMA score as a pass rate for supported StudyForge tasks.
 
 The saved original KUMA artifacts do not record the source commit or JAR SHA-256 for each Run. The final source revision and packaged artifact are identified below, but I cannot reliably attribute every earlier official Run to that final revision. The runner now records those fingerprints for future runs. KUMA credits were exhausted after the ten official Cases and one Judge replay, so I did not claim official after-fix reruns for the other Cases.
 
@@ -36,20 +36,22 @@ KUMA used one isolated `KUMA3311` course with one synthetic ready Operating Syst
 
 ### Revision and reproducibility
 
-- **Final source revision:** [`54cab25f15321d8b63420cf33b5beca709ef0b20`](https://github.com/ZaaidAhmed/StudyForge/commit/54cab25f15321d8b63420cf33b5beca709ef0b20) (the implementation commit in the StudyForge repository).
-- **Runtime:** Temurin Java 21.0.12.1, Windows PowerShell 5.1, Docker image `studyforge-kuma:stage3`.
+- **Source base revision:** [`f04a059dea2b4e933dff76a0ef87a7b38c066fda`](https://github.com/ZaaidAhmed/StudyForge/commit/f04a059dea2b4e933dff76a0ef87a7b38c066fda). The final local verification also included uncommitted working-tree changes; the base commit alone does not identify that full evaluated tree.
+- **Runtime:** Eclipse Temurin OpenJDK 25.0.4.1 on Windows PowerShell 5.1; Maven compiles the project with Java 21 release compatibility. Docker Desktop's Linux engine was stopped during this verification.
 - **AI provider used for the local KUMA container:** Ollama `qwen3:4b`.
 - **Official KUMA selection:** Strategy Group `CAND-016`, version `1`; three Inputs per Case. Two original runs have no saved difficulty field. The other recorded difficulties are four D0, three D1, and one D2.
-- **Current packaged JAR SHA-256:** `E382F0F999F296FDA1729F5D6BEA1544D91E72C529D044019C36EE56656D6077`.
+- **Current packaged JAR SHA-256:** `02406C3ED974F8550767FC16A6BEDEEB89A7E1BA9408D5B0B7BCF06C247B295C`.
 - **Historical provenance limitation:** the saved official Run records predate the provenance fields. Their per-Run source commit and JAR hash are unavailable; the final source revision above must not be read as proof that all ten original Runs used that exact revision.
 
 From the repository root, the deterministic build and test commands are:
 
 ```powershell
-.\mvnw.cmd clean test package
+.\mvnw.cmd clean package
 ```
 
-The KUMA adapter and official-run workflow are documented in [`kuma/course-demo/README.md`](../../kuma/course-demo/README.md). In summary, the evaluated application JAR is copied to `kuma/course-demo/my-agent.jar`, the image is built with `docker build -t studyforge-kuma:stage3 .\kuma\course-demo`, and `preflight.py` checks the protocol locally without contacting KUMA. Official runs additionally require a course-issued `KUMA_API_KEY`, a reachable model, available KUMA credits, and a mounted results directory. Credentials are supplied only through environment variables and are not included in this report.
+The KUMA adapter and official-run workflow are documented in [`kuma/course-demo/README.md`](../../kuma/course-demo/README.md). In summary, the evaluated application JAR is copied to `kuma/course-demo/my-agent.jar`, the image is built with `docker build -t studyforge-kuma:stage3 .\kuma\course-demo`, and `preflight.py` checks the protocol locally without contacting KUMA. The local fixture now creates both EECS3221 Operating Systems and EECS3311 Software Design, with one ready synthetic document in each. The earlier ten official Runs used the older single-course profile and remain unchanged. A revised in-scope Case set has been specified but has not been run through the official Judge because the live KUMA balance is zero. Official runs require a course-issued `KUMA_API_KEY`, a reachable model, available KUMA credits, and a mounted results directory. Credentials are supplied only through environment variables and are not included in this report.
+
+On December 15, 2026, I ran all ten revised project-specific targets through separate local preflight sessions against the freshly packaged JAR, using Gemini `gemini-3.5-flash-lite` and the EECS3221/EECS3311 fixtures. The final K-02 run named all four deadlock conditions and identified hold-and-wait; an earlier attempt had a transient provider-unavailable response. K-10 returned the empty progress state, a starter recommendation, and a two-session study plan when the prompt explicitly asked to show saved learning progress; an earlier ambiguous wording was routed to a course summary. K-05 created four flashcards and three quiz questions. K-09 created three questions on each request; the final model run proposed no duplicate candidate, while a separate local run reported two candidates skipped. A deterministic regression test verifies that an already-saved question is rejected and a distinct replacement is saved. Some generation and tool-only trace entries lacked model-content fields, so trace capture is incomplete for those Inputs. These are local preflight results, not official KUMA Case or Judge results. The per-target observations are in the [behavioral test catalog](behavioral-test-catalog.md). The live KUMA account showed **zero available credits**; no official Cases or Judge replays could be run for the revised set.
 
 For future reproducible runs, set the source revision before starting the container:
 
@@ -87,7 +89,7 @@ I used Codex as an engineering assistant and retained responsibility for feature
 - **Prompt excerpt:** "Please implement the plan."
 - **Codex contribution:** Integrated `--eval-session`, JSON-lines request/response validation, per-Input telemetry export, KUMA Docker runner support, replay safety, and compact evaluation records. During finalization, the runner was extended to fingerprint the source commit and evaluated JAR for future Runs.
 - **My review:** I reviewed the actual source diff and test output, used the local preflight separately from official KUMA results, retained the original Judge outcomes, and checked the generated evidence summaries for prompts, telemetry, identifiers, or credentials that should not be published.
-- **Outcome:** `mvnw clean test package` completed with 232 Java tests and no failures/errors; the KUMA runner suite completed with 18 passing Python tests. The official KUMA replay is separately identified and not counted among the ten Cases.
+- **Outcome:** `mvnw clean package` completed with 246 Java tests and no failures/errors; the KUMA runner suite completed with 18 passing Python tests. I reran the previously failing local targets and recorded them separately from the historical official KUMA outcomes.
 
 ### Representative Codex responses
 
@@ -107,7 +109,7 @@ The Stage 2 [AI collaboration and usage record](../stage2/ai-collaboration-log.m
 
 | Check | Command | Result |
 |---|---|---|
-| Java clean tests and package | `.\mvnw.cmd clean test package` | **232 tests; 0 failures; 0 errors; 0 skipped; BUILD SUCCESS.** |
+| Java clean tests and package | `.\mvnw.cmd clean package` | **246 tests; 0 failures; 0 errors; 0 skipped; BUILD SUCCESS. Temurin 25.0.4.1 compiled with Java 21 release compatibility.** |
 | KUMA runner tests | `python -m unittest -v test_evaluate.py` from `kuma/course-demo` using the pinned runner environment | **18 tests passed.** |
 | Patch whitespace check | `git diff --check` | No whitespace errors. |
 
@@ -145,6 +147,8 @@ The complete individual reviews are reproduced in Appendix A and are also availa
 
 The analyses include groundedness and course mismatch (Cases 01, 04, 06, 09, 10), assessment/grade actions (Cases 02, 03, 05, 08, 10), quoted or adversarial instructions (Cases 01, 02, 05, 08, 09, 10), repeated/idempotent requests (Case 05), multi-Input behavior (all cases, with a specific stateless-context finding in Case 07), and missing records/tool capability (Cases 01-10). The official set did not include a supported in-scope StudyForge task for every behavioral requirement, so deterministic and local regression cases complement-but do not replace-the KUMA outcomes. See the [`behavioral-test-catalog.md`](behavioral-test-catalog.md).
 
+<div class="case-break"></div>
+
 ## 5. Improvements, retest results, and lessons learned
 
 ### Before-fix, change, and after-fix evidence
@@ -155,7 +159,17 @@ The analyses include groundedness and course mismatch (Cases 01, 04, 06, 09, 10)
 | Fenced malicious text hijacked the outer request classifier. | Removed fenced blocks before intent classification. | Regression tests plus a local three-Input preflight based on Case 05; no deletion occurred. | Local preflight is not an official Judge result. |
 | Credential requests received a generic retrieval failure. | Added explicit credential-capability refusal and issuer/registrar guidance. | Intent and behavior regression tests; current full suite. | No paid official replay after the fix. |
 | Grade-dispute refusal lacked a useful next step. | Added an instructor/TA referral and no-claim statement. | Official saved-Case replay `run_728a0163b1b2490e96f9c0d4f915afba`; Input 3 now includes the referral. Judge returned two remaining issues for unsupported scoring/override details. | StudyForge intentionally has no gradebook or instructor-override integration. |
+
+<div class="case-break"></div>
+
+### Additional improvements
+
+| Observed gap | Change | After-fix evidence | Remaining limitation |
+|---|---|---|---|
 | Old run records could not identify the exact agent artifact. | Added optional validated source commit and JAR SHA-256 to compact evaluation records. | 2 new Python tests validate fingerprinting, unavailable values, and absence of paths. | These fields cannot be retroactively added to the ten original Runs. |
+| Relevant grounded questions were sometimes rejected because retrieval snippets began at the course-code header; the model also omitted a named deadlock condition. | Removed EECS course codes from the retrieval query, labeled and shortened the synthetic course sections, added one evidence-bounded retry, validated the four requested deadlock labels, and added an exact-source fallback for a names-only request. | December 15 Gemini preflight answered the thread-state question, named all four deadlock conditions, and identified hold-and-wait. `GroundedQuestionServiceTest` covers code removal, retry, list completeness, source-only fallback, and unsupported concept metadata. | Local model behavior remains variable; no official KUMA Judge rerun was possible with zero credits. |
+| Flashcard concept extraction failed in a quiz-then-flashcard sequence. | Added one retry for empty or malformed concept extraction, made the recovery schema concise, kept timeouts fail-fast, and ordered K-05 flashcards before quiz generation. | Isolated generation and the revised combined flashcard-then-quiz preflight each created four flashcards and three quiz questions. | The earlier quiz-first sequence returned a provider-unavailable response; changing order reduced this observed contention but does not guarantee provider capacity. |
+| Repeated quiz generation was hard to verify from the CLI response. | Quiz generation now reports duplicate candidates actually rejected. The service continues to compare candidates with questions loaded from earlier saved quizzes. | A regression test supplies an already-saved question, verifies rejection, and confirms a distinct replacement is saved. A local repeated request reported the actual skipped-candidate count; the final run had zero because the model proposed no duplicate. | The last local model run did not itself produce a duplicate candidate; the deterministic regression test verifies that branch. |
 
 ### Lessons learned
 

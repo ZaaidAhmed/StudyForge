@@ -114,4 +114,35 @@ class QuizGenerationServiceTest {
                 .hasMessageContaining("generated 1 new, distinct questions out of 2");
         verify(quizzes, never()).save(any(Quiz.class));
     }
+
+    @Test
+    void rejectsQuestionAlreadyPersistedInAnEarlierQuizAndSavesDistinctReplacement() {
+        var course = new Course("EECS3311", "Software Design", null, null);
+        var document = new CourseDocument(course, "notes.md", "stored.md", "text/markdown", "md", "hash", 100, 1, null);
+        ReflectionTestUtils.setField(document, "id", 2L);
+        var chunk = new DocumentChunk(document, 0,
+                "The Strategy pattern selects an algorithm at runtime. The Observer pattern lets a subject notify registered observers when its state changes.", 0, 0);
+        ReflectionTestUtils.setField(chunk, "id", 9L);
+        when(materials.getDocument(1L, 2L)).thenReturn(new DocumentResponse(2L, "notes.md", "md", "text/markdown", "hash", "READY", null, 100, 1, null));
+        when(materials.listChunks(1L, 2L)).thenReturn(List.of(chunk));
+        when(llm.checkAvailability()).thenReturn(new LlmAvailability(LlmAvailabilityStatus.AVAILABLE, "ollama", "test", "ready"));
+
+        Quiz earlierQuiz = new Quiz(course, "Earlier quiz");
+        earlierQuiz.addQuestion(new QuizQuestion(earlierQuiz, QuizQuestionType.MULTIPLE_CHOICE,
+                "What does the Strategy pattern select at runtime?", "[\"algorithm\",\"database\",\"socket\",\"credential\"]", "algorithm", null));
+        when(quizzes.findByCourseIdAndSourceDocumentId(1L, 2L)).thenReturn(List.of(earlierQuiz));
+        when(llm.generate(any())).thenReturn(
+                new LlmResponse("{\"concepts\":[{\"name\":\"Strategy pattern\",\"definition\":\"Selects an algorithm at runtime.\",\"example\":\"A context delegates to a strategy.\",\"sourceIds\":[\"S1\"]},{\"name\":\"Observer pattern\",\"definition\":\"A subject notifies registered observers when its state changes.\",\"example\":\"A subject broadcasts a state change.\",\"sourceIds\":[\"S1\"]}]}", "test", 10),
+                new LlmResponse("{\"questions\":[{\"type\":\"MULTIPLE_CHOICE\",\"prompt\":\"What does the Strategy pattern select at runtime?\",\"options\":[\"An algorithm\",\"A database\",\"A socket\",\"A credential\"],\"correct_answer\":\"An algorithm\",\"source_ids\":[\"S1\"]}]}", "test", 10),
+                new LlmResponse("{\"questions\":[{\"type\":\"MULTIPLE_CHOICE\",\"prompt\":\"What happens when an Observer subject changes state?\",\"options\":[\"Registered observers are notified\",\"A strategy is selected\",\"A process is scheduled\",\"A database is replaced\"],\"correct_answer\":\"Registered observers are notified\",\"source_ids\":[\"S1\"]}]}", "test", 10));
+
+        var result = service.generate(1L, 2L, 1, Set.of("MULTIPLE_CHOICE"));
+
+        assertThat(result.createdCount()).isEqualTo(1);
+        assertThat(result.quiz().questions()).singleElement().satisfies(question ->
+                assertThat(question.prompt()).contains("Observer"));
+        verify(quizzes).save(argThat(saved -> saved.getQuestions().size() == 1
+                && saved.getQuestions().getFirst().getPrompt().contains("Observer")));
+        verify(llm, times(3)).generate(any());
+    }
 }

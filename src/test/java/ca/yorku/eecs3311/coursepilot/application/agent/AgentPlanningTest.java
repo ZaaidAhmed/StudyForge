@@ -8,6 +8,14 @@ class AgentPlanningTest {
     private final IntentAnalyzer analyzer = new IntentAnalyzer();
 
     @Test
+    void feedbackWithAFollowUpStudyRecommendationUsesCourseEvidence() {
+        var intents = new IntentAnalyzer();
+        assertEquals(AgentIntent.COURSE_QUESTION, intents.analyze(
+                "Check my understanding of CPU scheduling and recommend what to study next."));
+        assertEquals(AgentIntent.NEXT_STEP, intents.analyze("Recommend my next study activity."));
+    }
+
+    @Test
     void weaknessRequestCreatesTwoStepCourseScopedPlan() {
         var intent = analyzer.analyze("Help me study what I am weakest at");
         var plan = new TaskPlanner().plan(intent);

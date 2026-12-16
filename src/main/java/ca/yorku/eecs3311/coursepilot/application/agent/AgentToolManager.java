@@ -104,7 +104,7 @@ public class AgentToolManager {
                     String taskRequest = step.parameters().getOrDefault("request", "");
                     var document = findRequestedDocument(courseId, taskRequest)
                             .orElseThrow(() -> new IllegalArgumentException("Choose a ready course material first."));
-                    int requestedCount = Integer.parseInt(step.parameters().getOrDefault("count", "0"));
+                    int requestedCount = requestedCount(step.parameters().get("count"), "flashcards");
                     if (requestedCount < 1 || requestedCount > 20)
                         throw new IllegalArgumentException("Choose between 1 and 20 flashcards.");
                     var result = flashcards.generate(courseId, document.id(), requestedCount, ca.yorku.eecs3311.coursepilot.domain.model.CreationOrigin.ASSISTANT);
@@ -116,13 +116,15 @@ public class AgentToolManager {
                     String taskRequest = step.parameters().getOrDefault("request", "");
                     var document = findRequestedDocument(courseId, taskRequest)
                             .orElseThrow(() -> new IllegalArgumentException("Choose a ready course material first."));
-                    int requestedCount = Integer.parseInt(step.parameters().getOrDefault("count", "0"));
+                    int requestedCount = requestedCount(step.parameters().get("count"), "quiz questions");
                     if (requestedCount < 1 || requestedCount > 20)
                         throw new IllegalArgumentException("Choose between 1 and 20 quiz questions.");
                     var result = quizzes.generate(courseId, document.id(), requestedCount, Set.of(),
                             ca.yorku.eecs3311.coursepilot.domain.model.CreationOrigin.ASSISTANT);
-                    yield "Created a quiz with " + result.createdCount() + " questions from "
-                            + readableName(document.originalFilename()) + "." + ACTION_MARKER + "Take quiz|/courses/" + courseId
+                    int duplicatesSkipped = result.rejectionReasons().getOrDefault("DUPLICATE_QUESTION", 0);
+                    yield "Created a quiz with " + result.createdCount() + " new questions from "
+                            + readableName(document.originalFilename()) + ". Existing questions for this material were checked; "
+                            + duplicatesSkipped + " duplicate candidate(s) skipped." + ACTION_MARKER + "Take quiz|/courses/" + courseId
                             + "/quizzes/" + result.quiz().id() + "]]";
                 }
                 case "CREATE_STUDY_PLAN" -> {
@@ -194,6 +196,17 @@ public class AgentToolManager {
     private String normalizeForMatch(String text) {
         return Objects.toString(text, "").toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", " ").trim().replaceAll("\\s+", " ");
+    }
+
+    private int requestedCount(String count, String itemName) {
+        if (count == null || count.isBlank()) {
+            throw new IllegalArgumentException("How many " + itemName + " would you like? Choose a number from 1 to 20.");
+        }
+        try {
+            return Integer.parseInt(count);
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Enter a whole-number count from 1 to 20.");
+        }
     }
 
     private boolean containsWholeWord(String text, String word) {

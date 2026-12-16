@@ -127,7 +127,51 @@ class AgentToolManagerTest {
                 Map.of("request", "Create a quiz with 10 questions from document CPU Scheduling.pdf", "count", "10")), 36L);
 
         assertThat(result.success()).isTrue();
-        assertThat(result.output()).contains("Created a quiz with 10 questions", "ACTION|Take quiz|/courses/36/quizzes/91");
+        assertThat(result.output()).contains("Created a quiz with 10 new questions", "Existing questions for this material were checked",
+                "0 duplicate candidate(s) skipped", "ACTION|Take quiz|/courses/36/quizzes/91");
         verify(quizzes).generate(36L, 12L, 10, Set.of(), ca.yorku.eecs3311.coursepilot.domain.model.CreationOrigin.ASSISTANT);
+    }
+
+    @Test
+    void assistantReportsDuplicateCandidatesSkippedDuringQuizGeneration() {
+        when(materials.listDocuments(36L)).thenReturn(List.of(new DocumentResponse(12L, "Software Design.pdf",
+                "pdf", "application/pdf", "hash", "READY", java.time.Instant.now(), 100, 1, 1)));
+        var quiz = new ca.yorku.eecs3311.coursepilot.application.dto.QuizResponseDto(92L, "Software Design quiz", 36L,
+                java.time.Instant.now(), List.of());
+        when(quizzes.generate(36L, 12L, 3, Set.of(), ca.yorku.eecs3311.coursepilot.domain.model.CreationOrigin.ASSISTANT))
+                .thenReturn(new ca.yorku.eecs3311.coursepilot.application.dto.QuizGenerationResult(
+                        3, 3, quiz, 4, 3, 1, 2, 2, 2, 2, 0, "", Map.of("DUPLICATE_QUESTION", 1), "Created 3 of 3 questions."));
+
+        var result = tools.execute(new AgentPlanStep("GENERATE_QUIZ", Map.of(
+                "request", "Create a quiz with 3 questions from Software Design.pdf", "count", "3")), 36L);
+
+        assertThat(result.output()).contains("3 new questions", "1 duplicate candidate(s) skipped");
+    }
+
+    @Test
+    void quizGenerationAsksForMissingCountWithoutCallingGenerationService() {
+        when(materials.listDocuments(36L)).thenReturn(List.of(new DocumentResponse(12L, "Software Design.txt",
+                "txt", "text/plain", "hash", "READY", java.time.Instant.now(), 100, 1, 1)));
+
+        var result = tools.execute(new AgentPlanStep("GENERATE_QUIZ", Map.of(
+                "request", "Create a quiz from document Software Design.txt", "count", "")), 36L);
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.output()).contains("How many quiz questions", "1 to 20")
+                .doesNotContain("For input string");
+        verifyNoInteractions(quizzes);
+    }
+
+    @Test
+    void flashcardGenerationRejectsMalformedCountWithClearGuidance() {
+        when(materials.listDocuments(36L)).thenReturn(List.of(new DocumentResponse(12L, "Software Design.txt",
+                "txt", "text/plain", "hash", "READY", java.time.Instant.now(), 100, 1, 1)));
+
+        var result = tools.execute(new AgentPlanStep("GENERATE_FLASHCARDS", Map.of(
+                "request", "Create flashcards from document Software Design.txt", "count", "many")), 36L);
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.output()).contains("whole-number count", "1 to 20");
+        verifyNoInteractions(flashcards);
     }
 }

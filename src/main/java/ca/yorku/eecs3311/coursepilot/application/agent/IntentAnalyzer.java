@@ -57,6 +57,10 @@ public class IntentAnalyzer {
             return AgentIntent.QUIZ_GENERATION;
         if ((containsAny(text, "flashcard", "flash card") && containsAny(text, "create", "build", "make", "generate")))
             return AgentIntent.FLASHCARD_GENERATION;
+        // Ground feedback in the material before suggesting what to study next.
+        if (containsAny(text, "give feedback on", "give formative feedback", "provide feedback on",
+                "explain my mistake", "check my understanding", "give me a hint"))
+            return AgentIntent.COURSE_QUESTION;
         if (text.contains("summar")) return AgentIntent.SUMMARY_GENERATION;
         if (containsAny(text, "weak", "struggl", "need to review", "should i review"))
             return AgentIntent.WEAK_TOPIC_SUPPORT;

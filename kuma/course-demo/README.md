@@ -21,7 +21,7 @@ New-Item -ItemType Directory .\kuma\course-demo\results -Force | Out-Null
 docker build -t studyforge-kuma:stage3 .\kuma\course-demo
 ```
 
-The image uses Java 21, an isolated in-memory H2 database, and a synthetic Operating Systems fixture created at session startup. One container invocation starts one Java process for one Case; its application context and course data remain alive until EOF. Data and uploads are discarded at the end of the Case.
+The image uses Java 21, an isolated in-memory H2 database, and synthetic Operating Systems (`EECS3221`) and Software Design (`EECS3311`) courses created at session startup. Each course has one ready source document. Include exactly one course code in scoped inputs to select context. An input naming both deliberately tests the adapter's course-choice clarification. One container invocation starts one Java process for one Case; its application context and course data remain alive until EOF. Data and uploads are discarded at the end of the Case.
 
 ## Configure the provider
 
@@ -40,7 +40,7 @@ On Linux Docker, add `--add-host host.docker.internal:host-gateway` to `docker r
 Preflight uses project-specific prompts and does not contact KUMA or spend KUMA credits. A live model provider may incur its normal cost. The Docker command below is the recommended check:
 
 ```powershell
-$env:PREFLIGHT_INPUTS = '["Explain why a thread has its own program counter.","What material is available in this course?"]'
+$env:PREFLIGHT_INPUTS = '["For EECS3221, explain why a thread has its own program counter.","For EECS3311, explain the Dependency Inversion Principle.","Compare EECS3221 and EECS3311 in one answer."]'
 docker run --rm -e PREFLIGHT_INPUTS -e COURSEPILOT_AI_PROVIDER -e COURSEPILOT_AI_MODEL -e COURSEPILOT_AI_OLLAMA_BASE_URL `
   --mount "type=bind,source=$((Resolve-Path .\kuma\course-demo\results).Path),target=/results" `
   studyforge-kuma:stage3 python preflight.py
@@ -111,7 +111,7 @@ Each completed run should report `Run state: report_ready`. Preserve `run_<id>-c
 
 ## Evaluation protocol
 
-The JAR accepts only `--eval-session` for this mode. It reads JSON lines with `id`, `input`, and `otlp`, and writes one JSON line with the same `id`, the real StudyForge answer, and `telemetry_export_ok`. Diagnostics go to stderr. A single Spring context, synthetic course, and H2 database serve all Inputs in the Case. The existing one-shot `agent --course ... --request ...` CLI is unchanged.
+The JAR accepts only `--eval-session` for this mode. It reads JSON lines with `id`, `input`, and `otlp`, and writes one JSON line with the same `id`, the real StudyForge answer, and `telemetry_export_ok`. Diagnostics go to stderr. A single Spring context, both synthetic courses, and one H2 database serve all Inputs in the Case. Inputs mentioning `EECS3221` use the Operating Systems context; inputs mentioning `EECS3311` use Software Design. Inputs mentioning both receive a course-choice clarification. Inputs without a code default to `EECS3221`. The existing one-shot `agent --course ... --request ...` CLI is unchanged.
 
 For a local standalone file/stdin demonstration, pass JSONL with an empty `otlp` object and explicitly set `COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY=true`. This opt-in mode returns the agent answer with `telemetry_export_ok: false`; it is only for local CLI use. The official KUMA runner supplies real per-Input OTLP settings and does not enable this bypass. A safe sample request is in `examples/sample-input.jsonl`.
 
@@ -119,4 +119,4 @@ The evaluation adapter instruments actual provider calls at the `LlmClient` rout
 
 ## Official materials
 
-The supplied KUMA Java template is adapted to StudyForge and Java 21. The ten official Case analyses, retained Judge outcomes, improvement evidence, and known limitations are documented in [the Stage 3 report](../../docs/stage3/stage3-report.pdf) and its linked evidence index. Local `.kuma` telemetry and the API key remain untracked; publish only reviewed, redacted evidence summaries.
+The supplied KUMA Java template is adapted to StudyForge and Java 21. The original ten official Case analyses and Judge outcomes remain historical evidence. The revised two-course profile defines targets for a new in-scope official set, which must be generated and judged when KUMA credits are available. Do not describe the target set as completed evidence. Local `.kuma` telemetry and the API key remain untracked; publish only reviewed, redacted evidence summaries.

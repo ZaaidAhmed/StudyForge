@@ -40,7 +40,7 @@ class GroundedQuestionServiceTest {
         when(searchService.search(1L, "What is strategy?", 5)).thenReturn(List.of());
         var result = service.ask(1L, " What is strategy? ");
         assertThat(result.insufficientContext()).isTrue();
-        assertThat(result.answer()).contains("couldn't find enough");
+        assertThat(result.answer()).contains("couldn't find enough", "upload the relevant notes");
         verifyNoInteractions(llmClient);
     }
 
@@ -104,6 +104,38 @@ class GroundedQuestionServiceTest {
     }
 
     @Test
+    void keepsGroundedAnswerWhenOneGeneratedConceptLabelIsAnUnsupportedParaphrase() {
+        String question = "What does the Observer pattern do?";
+        when(searchService.search(1L, question, 5)).thenReturn(List.of(result(1L, 2L, "design.txt", 1, null, null,
+                "The Observer pattern defines a one-to-many dependency. When a subject changes state, registered observers are notified.")));
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(
+                "{\"answer\":\"When the subject changes state, the Observer pattern notifies its registered observers.\",\"keyConcepts\":[\"Observer pattern\",\"event subscription architecture\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}",
+                "test", 4));
+
+        var answer = service.ask(1L, question);
+
+        assertThat(answer.grounded()).isTrue();
+        assertThat(answer.keyConcepts()).containsExactly("Observer pattern");
+        verify(llmClient).generate(any());
+    }
+
+    @Test
+    void removesCourseCodeFromRetrievalSoSearchSnippetStartsAtTheRequestedTopic() {
+        String question = "For EECS3311, what happens when an Observer subject changes state?";
+        String retrieval = "what happens when an Observer subject changes state?";
+        when(searchService.search(1L, retrieval, 5)).thenReturn(List.of(result(1L, 2L, "design.txt", 1, null, null,
+                "OBSERVER PATTERN: Observer defines a one-to-many dependency. When a subject changes state, it notifies its registered observers.")));
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(
+                "{\"answer\":\"When the subject changes state, the Observer pattern notifies registered observers.\",\"keyConcepts\":[\"Observer pattern\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}",
+                "test", 4));
+
+        var answer = service.ask(1L, question);
+
+        assertThat(answer.grounded()).isTrue();
+        verify(searchService).search(1L, retrieval, 5);
+    }
+
+    @Test
     void retrievesBeforeGeneratingAndMapsStableSourceIds() {
         SearchResult first = result(10L, 100L, "Lecture 6.pdf", 2, 12, 12, "Strategy defines interchangeable algorithms.");
         SearchResult second = result(11L, 101L, "Notes.md", 4, null, null, "Clients delegate to a selected strategy.");
@@ -157,6 +189,59 @@ class GroundedQuestionServiceTest {
         var result = service.ask(1L, "Explain strategy");
         assertThat(result.insufficientContext()).isTrue();
         assertThat(result.sources()).isEmpty();
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void retriesOneAbstentionAgainstRetrievedEvidenceAndReturnsOnlyCitedFacts() {
+        String question = "What state does each thread own?";
+        SearchResult source = result(1L, 2L, "threads.txt", 1, null, null,
+                "Each thread owns its own thread identifier, program counter, register set, and stack.");
+        when(searchService.search(1L, question, 5)).thenReturn(List.of(source));
+        when(llmClient.generate(any()))
+                .thenReturn(new LlmResponse("{\"answer\":\"\",\"keyConcepts\":[],\"sourceIds\":[],\"insufficientContext\":true}", "test", 4))
+                .thenReturn(new LlmResponse("{\"answer\":\"Each thread owns its thread ID, program counter, registers, and stack.\",\"keyConcepts\":[\"thread state\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4));
+
+        var answer = service.ask(1L, question);
+
+        assertThat(answer.grounded()).isTrue();
+        assertThat(answer.answer()).contains("program counter", "stack");
+        assertThat(answer.sources()).extracting("sourceId").containsExactly("S1");
+        var requests = org.mockito.ArgumentCaptor.forClass(ca.yorku.eecs3311.coursepilot.application.ai.LlmRequest.class);
+        verify(llmClient, times(2)).generate(requests.capture());
+        assertThat(requests.getAllValues().get(1).userPrompt()).contains("previous answer", "Each thread owns");
+    }
+
+    @Test
+    void retriesAnIncompleteFourConditionAnswerAndRequiresAllSourceNamedConditions() {
+        String question = "What are the four deadlock conditions?";
+        String evidence = "All four deadlock conditions are: 1. Mutual exclusion: a resource is non-shareable. 2. Hold and wait: a process holds one resource while waiting for another. 3. No preemption: resources cannot be forcibly taken. 4. Circular wait: processes form a waiting cycle.";
+        when(searchService.search(1L, question, 5)).thenReturn(List.of(result(1L, 2L, "os.txt", 1, null, null, evidence)));
+        when(llmClient.generate(any()))
+                .thenReturn(new LlmResponse("{\"answer\":\"The conditions are mutual exclusion, hold and wait, and no preemption.\",\"keyConcepts\":[\"mutual exclusion\",\"hold and wait\",\"no preemption\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4))
+                .thenReturn(new LlmResponse("{\"answer\":\"The four conditions are mutual exclusion, hold and wait, no preemption, and circular wait.\",\"keyConcepts\":[\"mutual exclusion\",\"hold and wait\",\"no preemption\",\"circular wait\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4));
+
+        var answer = service.ask(1L, question);
+
+        assertThat(answer.grounded()).isTrue();
+        assertThat(answer.answer()).contains("circular wait");
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void namesFourDeadlockConditionsDirectlyOnlyWhenOneRetrievedSourceNamesAllFour() {
+        String question = "For EECS3221, name all four deadlock conditions explicitly.";
+        String evidence = "Deadlock requires all four conditions: mutual exclusion, hold and wait, no preemption, and circular wait.";
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(1L, 2L, "os.txt", 1, null, null, evidence)));
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(
+                "{\"answer\":\"\",\"keyConcepts\":[],\"sourceIds\":[],\"insufficientContext\":true}", "test", 4));
+
+        var answer = service.ask(1L, question);
+
+        assertThat(answer.grounded()).isTrue();
+        assertThat(answer.answer()).contains("mutual exclusion", "hold and wait", "no preemption", "circular wait");
+        assertThat(answer.sources()).hasSize(1);
+        verify(llmClient, times(2)).generate(any());
     }
 
     @Test

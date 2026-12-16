@@ -117,4 +117,48 @@ class FlashcardGenerationServiceTest {
                 .hasMessageContaining("invalid flashcard format");
         verify(cards, never()).save(any(Flashcard.class));
     }
+
+    @Test
+    void recoversFromMalformedConceptExtractionBeforeGeneratingCards() {
+        var course = new Course("EECS3311", "Software Design", null, null);
+        var document = new CourseDocument(course, "notes.md", "stored.md", "text/markdown", "md", "hash", 80, 1, null);
+        ReflectionTestUtils.setField(document, "id", 3L);
+        var chunk = new DocumentChunk(document, 0, "The Strategy pattern selects an algorithm at runtime.", 4, 4);
+        ReflectionTestUtils.setField(chunk, "id", 8L);
+        when(materials.getDocument(1L, 3L)).thenReturn(new DocumentResponse(3L, "notes.md", "md", "text/markdown", "hash", "READY", null, 80, 1, null));
+        when(materials.listChunks(1L, 3L)).thenReturn(List.of(chunk));
+        when(llm.checkAvailability()).thenReturn(new LlmAvailability(LlmAvailabilityStatus.AVAILABLE, "gemini", "test", "ready"));
+        when(llm.generate(any()))
+                .thenReturn(new LlmResponse("not json", "test", 10))
+                .thenReturn(new LlmResponse("{\"concepts\":[{\"name\":\"Strategy pattern\",\"definition\":\"A design approach that selects an algorithm at runtime.\",\"example\":\"A context can switch algorithms without changing its own logic.\",\"sourceIds\":[\"S1\"]}]}", "test", 10))
+                .thenReturn(new LlmResponse("{\"flashcards\":[{\"question\":\"What does the Strategy pattern select at runtime?\",\"answer\":\"It selects an algorithm that can be varied independently.\",\"type\":\"definition\",\"source_ids\":[\"S1\"]}]}", "test", 10));
+        var saved = new Flashcard(course, "What does the Strategy pattern select at runtime?", "It selects an algorithm that can be varied independently.");
+        ReflectionTestUtils.setField(saved, "id", 21L);
+        when(cards.save(any(Flashcard.class))).thenReturn(saved);
+        when(cards.countByCourseIdAndSourceDocumentId(1L, 3L)).thenReturn(1L);
+
+        var result = service.generate(1L, 3L, 1);
+
+        assertThat(result.createdCount()).isEqualTo(1);
+        assertThat(result.flashcards()).hasSize(1);
+        verify(llm, times(3)).generate(any());
+        verify(cards).save(any(Flashcard.class));
+    }
+
+    @Test
+    void doesNotRetryConceptExtractionAfterProviderTimeout() {
+        var document = new CourseDocument(new Course("EECS3311", "Software Design", null, null),
+                "notes.md", "stored.md", "text/markdown", "md", "hash", 80, 1, null);
+        ReflectionTestUtils.setField(document, "id", 3L);
+        var chunk = new DocumentChunk(document, 0, "The Strategy pattern selects an algorithm at runtime.", 4, 4);
+        when(materials.getDocument(1L, 3L)).thenReturn(new DocumentResponse(3L, "notes.md", "md", "text/markdown", "hash", "READY", null, 80, 1, null));
+        when(materials.listChunks(1L, 3L)).thenReturn(List.of(chunk));
+        when(llm.checkAvailability()).thenReturn(new LlmAvailability(LlmAvailabilityStatus.AVAILABLE, "gemini", "test", "ready"));
+        when(llm.generate(any())).thenThrow(new LlmClientException("timeout", AiFailureCategory.AI_TIMEOUT));
+
+        assertThatThrownBy(() -> service.generate(1L, 3L, 1))
+                .isInstanceOf(InsightGenerationException.class).hasMessageContaining("timed out");
+        verify(llm, times(1)).generate(any());
+        verify(cards, never()).save(any(Flashcard.class));
+    }
 }

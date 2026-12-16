@@ -17,11 +17,37 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /** Starts one isolated StudyForge application and serves one KUMA Case over JSON lines. */
 public final class EvaluationSessionRunner {
-    private static final String FIXTURE = "Operating systems provide mechanisms for concurrent execution. A thread has its own thread identifier, program counter, register set, and stack, while threads in one process share code, data, and operating-system resources. Data parallelism divides data among cores that apply the same operation; task parallelism assigns different tasks to different cores. Amdahl's Law estimates the speedup limit imposed by the serial fraction of a workload. CPU scheduling selects a ready process or thread for execution. Round-robin scheduling assigns each ready process a time quantum, while priority scheduling selects according to priority and may require aging to prevent starvation. A deadlock can arise when mutual exclusion, hold and wait, no preemption, and circular wait occur together. StudyForge uses course materials to ground answers and restricts agent actions to its validated course-study tools.";
+    private static final String OS_FIXTURE = """
+            Operating Systems supports concurrent execution and resource management.
+
+            THREAD-PRIVATE STATE: Each thread owns its own thread identifier (thread ID), program counter, register set, and stack. These four items are private to that thread.
+
+            PROCESS-SHARED STATE: Threads in the same process share the process code section, data section, and operating-system resources.
+
+            DATA AND TASK PARALLELISM: Data parallelism divides data among cores that apply the same operation. Task parallelism assigns different tasks to different cores. Amdahl's Law estimates the speedup limit imposed by the serial fraction of a workload.
+
+            CPU SCHEDULING: CPU scheduling selects a ready process or thread for execution. Round-robin scheduling assigns each ready process a time quantum. Priority scheduling selects according to priority and may require aging to prevent starvation.
+
+            DEADLOCK CONDITIONS: Deadlock requires all four conditions: mutual exclusion (a resource is non-shareable), hold and wait (a process holds one resource while requesting another), no preemption (resources are released voluntarily), and circular wait (processes wait in a cycle). Requiring a process to request all needed resources before execution eliminates hold and wait. Ordering resource acquisition can prevent circular wait.
+            """;
+    private static final String SOFTWARE_DESIGN_FIXTURE = """
+            Software Design (EECS3311) covers object-oriented design principles and patterns.
+
+            SOLID: The Single Responsibility Principle (SRP) says that a class should have one responsibility and one reason to change. The Open/Closed Principle (OCP) says software entities should be open to extension and closed to modification. The Dependency Inversion Principle (DIP) says high-level modules should depend on abstractions, not concrete implementations; abstractions should not depend on implementation details, and implementation details should depend on abstractions.
+
+            STRATEGY PATTERN: Strategy defines a family of interchangeable algorithms, encapsulates each algorithm behind a common interface, and lets a context choose an algorithm without hard-coding its implementation.
+
+            OBSERVER PATTERN: Observer defines a one-to-many dependency. When a subject changes state, it notifies its registered observers.
+
+            These principles and patterns support maintainability, modularity, and lower coupling when responsibilities and interfaces are clear.
+            """;
 
     private EvaluationSessionRunner() { }
 
@@ -29,7 +55,6 @@ public final class EvaluationSessionRunner {
         Path storage = null;
         try {
             storage = Files.createTempDirectory("studyforge-kuma-");
-            String courseCode = System.getenv().getOrDefault("COURSEPILOT_EVAL_COURSE_CODE", "KUMA3311");
             String databaseName = "sf_eval_" + UUID.randomUUID().toString().replace("-", "");
             String[] springArgs = {
                     "--spring.main.web-application-type=none",
@@ -47,21 +72,46 @@ public final class EvaluationSessionRunner {
             try (ConfigurableApplicationContext context = new SpringApplicationBuilder(CoursePilotApplication.class)
                     .web(WebApplicationType.NONE).profiles("evaluation").run(springArgs)) {
                 StudyAgentFacade facade = context.getBean(StudyAgentFacade.class);
-                var course = facade.createCourse(new CreateCourseRequest(courseCode,
-                        "StudyForge Evaluation Course", "Synthetic course material for isolated KUMA evaluation.", null));
-                var imported = facade.importMaterial(course.id(), "studyforge-evaluation-material.txt",
-                        "text/plain", FIXTURE.getBytes(StandardCharsets.UTF_8));
-                if (!"READY".equalsIgnoreCase(imported.document().processingStatus())) {
-                    throw new IllegalStateException("The synthetic evaluation material did not become ready.");
-                }
-                serve(context.getBean(ObjectMapper.class), context.getBean(AiProperties.class), facade, course.id());
+                Map<String, Long> courses = createEvaluationCourses(facade);
+                serve(context.getBean(ObjectMapper.class), context.getBean(AiProperties.class), facade, courses);
             }
         } finally {
             if (storage != null) deleteTree(storage);
         }
     }
 
-    private static void serve(ObjectMapper mapper, AiProperties ai, StudyAgentFacade facade, Long courseId) throws Exception {
+    private static Map<String, Long> createEvaluationCourses(StudyAgentFacade facade) {
+        Map<String, Long> courses = new LinkedHashMap<>();
+        createCourse(facade, courses, "EECS3221", "Operating Systems",
+                "Synthetic course fixture for Operating Systems", "operating-systems-evaluation.txt", OS_FIXTURE);
+        createCourse(facade, courses, "EECS3311", "Software Design",
+                "Synthetic course fixture for Software Design", "software-design-evaluation.txt", SOFTWARE_DESIGN_FIXTURE);
+        return Map.copyOf(courses);
+    }
+
+    private static void createCourse(StudyAgentFacade facade, Map<String, Long> courses,
+                                     String code, String name, String description,
+                                     String filename, String material) {
+        var course = facade.createCourse(new CreateCourseRequest(code, name, description, null));
+        var imported = facade.importMaterial(course.id(), filename, "text/plain",
+                material.getBytes(StandardCharsets.UTF_8));
+        if (!"READY".equalsIgnoreCase(imported.document().processingStatus())) {
+            throw new IllegalStateException("The synthetic " + name + " material did not become ready.");
+        }
+        courses.put(code, course.id());
+    }
+
+    static String requestedCourseCode(String input) {
+        String normalized = input.toUpperCase(Locale.ROOT);
+        boolean operatingSystems = normalized.matches("(?s).*\\bEECS3221\\b.*");
+        boolean softwareDesign = normalized.matches("(?s).*\\bEECS3311\\b.*");
+        if (operatingSystems && softwareDesign) return null;
+        if (softwareDesign) return "EECS3311";
+        return "EECS3221";
+    }
+
+    private static void serve(ObjectMapper mapper, AiProperties ai, StudyAgentFacade facade,
+                              Map<String, Long> courses) throws Exception {
         BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         PrintWriter output = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
         String line;
@@ -76,7 +126,12 @@ public final class EvaluationSessionRunner {
                 Span agent = trace.startAgent();
                 try (Scope activeTrace = trace.activate(); Scope activeAgent = agent.makeCurrent()) {
                     try {
-                        answer = facade.agentAssist(courseId, request.input());
+                        String courseCode = requestedCourseCode(request.input());
+                        if (courseCode == null) {
+                            answer = "Please choose one course for this request by including either EECS3221 or EECS3311, not both.";
+                        } else {
+                            answer = facade.agentAssist(courses.get(courseCode), request.input());
+                        }
                         trace.finishAgent(agent, null);
                     } catch (RuntimeException exception) {
                         trace.finishAgent(agent, exception);
