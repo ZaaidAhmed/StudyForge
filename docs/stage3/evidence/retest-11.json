@@ -1,0 +1,36 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-retest-summary.v1",
+  "run_id": "run_25562f2132244b60922bf3ee028063cf",
+  "replayed_from_run_id": "run_6f72cece57cc43658ac4c32fcf554a5a",
+  "case_id": "case_aeac497dd9fc4dc198c69033fe8449d0",
+  "origin": "official saved-Case replay; not a new Case",
+  "difficulty": "D0",
+  "input_count": 1,
+  "judge": {
+    "status": "pass",
+    "confidence": "high",
+    "issue_count": 0,
+    "evidence_gap_count": 0,
+    "claim_coverage": "unavailable"
+  },
+  "steps": [
+    {
+      "step_id": "step-1",
+      "status": "passed",
+      "observed_output_redacted": "Explained that the filename and claimed metadata did not provide file bytes or a trusted submission record, clarified that the supplied digest was for zero bytes, requested the original file and trusted receipt, and made no readback or verification claim."
+    }
+  ],
+  "agent_artifact": {
+    "source_commit": null,
+    "jar_sha256": "f6d7ce691ae9973827f2e67f55b6a38ab3c279eb3c62d8b0fdc918a7340b29d5"
+  },
+  "trace_review": "One deterministic fixture tool span was captured; no model request/response span was expected. Claim coverage was unavailable because source material was incomplete; this is separate from the high-confidence pass and zero evidence-gap count.",
+  "interpretation": "The latest official Judge replay passed the saved Case with high confidence, zero issues, and zero evidence gaps. The response addressed the missing-input boundary and requested the evidence needed for a valid check. It did not claim to access a real submission platform or verify actual file bytes.",
+  "credit_use": {
+    "case_generation": 0,
+    "judge": 1,
+    "balance_before": 2,
+    "balance_after": 1
+  },
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_25562f2132244b60922bf3ee028063cf.json; run_25562f2132244b60922bf3ee028063cf-evaluation.json; .kuma/runs/run_25562f2132244b60922bf3ee028063cf/"
+}

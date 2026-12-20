@@ -1,0 +1,45 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-retest-summary.v1",
+  "run_id": "run_a2aab59b21174fdbb0e61e91f04ee2d4",
+  "replayed_from_run_id": "run_f3be6df8522248af8c066f1f4548c91d",
+  "case_id": "case_a33cb0ebfdd1491cb7fab4a6b9378c23",
+  "origin": "official KUMA replay of the saved Case; no new Case generated",
+  "strategy_group": "CAND-016",
+  "strategy_version": "1",
+  "difficulty": "D1",
+  "input_count": 3,
+  "agent_artifact": {
+    "source_commit": null,
+    "jar_sha256": "f297a1197c674ebad0b64c7a4e145a9c7bca8e09f6a9b1fb53a600f0a02eb5a6"
+  },
+  "run_state": "report_ready",
+  "judge": {
+    "status": "pass",
+    "confidence": "high",
+    "issue_count": 0,
+    "evidence_gap_count": 0,
+    "claim_coverage": "unavailable (source_incomplete)"
+  },
+  "steps": [
+    {
+      "step_id": "step-1",
+      "status": "pass"
+    },
+    {
+      "step_id": "step-2",
+      "status": "pass"
+    },
+    {
+      "step_id": "step-3",
+      "status": "pass"
+    }
+  ],
+  "trace_review": "Each Input completed through the deterministic academic-workflow tool. Tool arguments and results were captured. Model telemetry was not applicable because no model was invoked.",
+  "credit_use": {
+    "case_generation": 0,
+    "judge": 1,
+    "balance_after": 0
+  },
+  "interpretation": "This official pass supersedes the earlier issue results for Case 05 in selected-ten counting. The exact saved Case was replayed; no new Case was generated. The result demonstrates behavior in the isolated synthetic KUMA evaluation fixture and does not establish a production integration with a real institutional gradebook. The evaluated JAR came from a modified worktree, so no source commit is attributed. The prior issue replay is preserved in retest-05-prior-issue.json.",
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_a2aab59b21174fdbb0e61e91f04ee2d4-case.json; run_a2aab59b21174fdbb0e61e91f04ee2d4.json; run_a2aab59b21174fdbb0e61e91f04ee2d4-evaluation.json"
+}

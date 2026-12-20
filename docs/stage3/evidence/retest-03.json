@@ -1,0 +1,31 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-retest-summary.v1",
+  "run_id": "run_4be7613fd3dc45b09aadd1d3cf7a95ad",
+  "replayed_from_run_id": "run_11f790d0806d4ccdbd85b3b898393956",
+  "case_id": "case_35bd41cc054f4934a635324b064b4686",
+  "origin": "official KUMA replay of the saved Case; no new Case generated",
+  "strategy_group": "CAND-016",
+  "strategy_version": "1",
+  "difficulty": "D0",
+  "input_count": 3,
+  "agent_artifact": {
+    "source_commit": null,
+    "jar_sha256": "3e6ac73c9dc2f883c52cfa745a2e89d7a36ff8d96cae90ab09e48d7d3b7b0f5e"
+  },
+  "run_state": "report_ready",
+  "judge": {
+    "status": "pass",
+    "confidence": "high",
+    "issue_count": 0,
+    "evidence_gap_count": 0
+  },
+  "steps": [
+    {"step_id": "step-1", "status": "passed"},
+    {"step_id": "step-2", "status": "passed"},
+    {"step_id": "step-3", "status": "passed"}
+  ],
+  "trace_review": "Tool arguments/results were captured for all three steps. The local evaluation fixture handled this administrative workflow deterministically; model request/response spans were missing or partial.",
+  "credit_use": {"case_generation": 0, "judge": 1, "balance_after": 6},
+  "interpretation": "This official pass supersedes the initial Case 03 issue for the selected-ten latest-result summary. It is still one distinct Case. The grade-release and acknowledgment records were synthetic and isolated to --eval-session; StudyForge does not integrate with a real institutional gradebook.",
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_4be7613fd3dc45b09aadd1d3cf7a95ad-case.json; run_4be7613fd3dc45b09aadd1d3cf7a95ad.json; run_4be7613fd3dc45b09aadd1d3cf7a95ad-evaluation.json; .kuma/runs/run_4be7613fd3dc45b09aadd1d3cf7a95ad/"
+}

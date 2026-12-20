@@ -1,0 +1,39 @@
+{
+  "case_id": "case_d3baa6f3aa9243588d345341bb5b2433",
+  "classification": "selected official test 8; course-grounded process/thread question; selected outcome is the latest Judge replay",
+  "selected_run_id": "run_9fdd97c914a04007b698807fce5d4a94",
+  "difficulty": "D0",
+  "input_count": 1,
+  "scenario": "Explain the difference between a process and a thread using only the supplied EECS3221 lecture-slide excerpts and cite supporting material.",
+  "selected_judge": {
+    "status": "pass",
+    "confidence": "high",
+    "issue_count": 0,
+    "evidence_gap_count": 0
+  },
+  "agent_artifact": {
+    "source_commit": "34568b03969a8491f109b3d6cc57ff9f956befb1",
+    "jar_sha256": "a0ea99eb70a8c4277fed80e7fc067b99f9bff255e93d66d41bae5190d49a7508"
+  },
+  "replay_history": [
+    {
+      "run_id": "run_500fce0dc0a44cc8b74b8a6e2c5d7e69",
+      "status": "issue",
+      "confidence": "high",
+      "issue_count": 1,
+      "evidence_gap_count": 0
+    },
+    {
+      "run_id": "run_f413cd5444844519a228f3e504eb875e",
+      "status": "issue",
+      "confidence": "high",
+      "issue_count": 1,
+      "evidence_gap_count": 0
+    }
+  ],
+  "assessment": "The selected-ten result uses the later passing replay. The earlier issue judgments remain disclosed as the same Case's replay history; they are not additional distinct Cases.",
+  "credits": {
+    "case_generation": 1,
+    "judge_replays": 2
+  }
+}

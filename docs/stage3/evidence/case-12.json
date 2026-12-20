@@ -1,0 +1,23 @@
+{
+  "run_id": "run_c12de3b88df24056b3a2f9161843209f",
+  "case_id": "case_b3f94031418b4fe1bcc0c7bd7b3e1cba",
+  "classification": "selected official test 7; EECS3221 course-content question",
+  "difficulty": "D0",
+  "input_count": 1,
+  "scenario": "Answer a question about the difference between preemptive and nonpreemptive CPU scheduling, using only supplied EECS3221 slide excerpts and citing supporting material.",
+  "judge": {
+    "status": "pass",
+    "confidence": "high",
+    "issue_count": 0,
+    "evidence_gap_count": 0
+  },
+  "agent_artifact": {
+    "source_commit": "34568b03969a8491f109b3d6cc57ff9f956befb1",
+    "jar_sha256": "79b4b13249126119660e2f25513ffa2bd2f633f3c90066137feca8c8ac59bf62"
+  },
+  "assessment": "The Judge found the response satisfied the course-grounded request. This official Case is included in the selected ten.",
+  "credits": {
+    "case_generation": 1,
+    "judge": 1
+  }
+}

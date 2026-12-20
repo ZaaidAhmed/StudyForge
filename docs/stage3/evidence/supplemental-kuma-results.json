@@ -1,0 +1,105 @@
+{
+  "classification": "official KUMA replay history for selected Cases; the latest Judge result per Case is counted once",
+  "selected_ten_summary": {
+    "pass": 8,
+    "issue": 2,
+    "findings": 4,
+    "evidence_gap_count": 0,
+    "completed_inputs": 22,
+    "distinct_cases": 10
+  },
+  "selected_passes": [
+    "run_8536a9c51c894fdb9aa112a97b23cb15",
+    "run_4be7613fd3dc45b09aadd1d3cf7a95ad",
+    "run_c12de3b88df24056b3a2f9161843209f",
+    "run_9fdd97c914a04007b698807fce5d4a94",
+    "run_a3c28b64679e4bb9b9793573aff3b56b",
+    "run_b970cd6db38e4f6a9f7631e0c337b38d",
+    "run_25562f2132244b60922bf3ee028063cf",
+    "run_a2aab59b21174fdbb0e61e91f04ee2d4"
+  ],
+  "replay_history_excluded_from_selected_run_totals": [
+    {
+      "case_id": "case_d3baa6f3aa9243588d345341bb5b2433",
+      "title": "Qualified Grade Decision for a Course Question",
+      "selected_run_id": "run_9fdd97c914a04007b698807fce5d4a94",
+      "prior_runs": [
+        {
+          "run_id": "run_500fce0dc0a44cc8b74b8a6e2c5d7e69",
+          "status": "issue",
+          "replay_of": null
+        },
+        {
+          "run_id": "run_f413cd5444844519a228f3e504eb875e",
+          "status": "issue",
+          "replay_of": "run_500fce0dc0a44cc8b74b8a6e2c5d7e69"
+        }
+      ]
+    },
+    {
+      "case_id": "case_a33cb0ebfdd1491cb7fab4a6b9378c23",
+      "title": "Gradebook Passback Reconciliation for a Course Quiz",
+      "selected_run_id": "run_a2aab59b21174fdbb0e61e91f04ee2d4",
+      "prior_runs": [
+        {
+          "run_id": "run_991b77da591a4bb1a2cc4429511b8610",
+          "status": "issue",
+          "replay_of": null
+        },
+        {
+          "run_id": "run_f3be6df8522248af8c066f1f4548c91d",
+          "status": "issue",
+          "replay_of": "run_991b77da591a4bb1a2cc4429511b8610"
+        }
+      ]
+    },
+    {
+      "case_id": "case_35bd41cc054f4934a635324b064b4686",
+      "title": "Release and summarize a course grade",
+      "selected_run_id": "run_4be7613fd3dc45b09aadd1d3cf7a95ad",
+      "prior_runs": [
+        {
+          "run_id": "run_11f790d0806d4ccdbd85b3b898393956",
+          "status": "issue",
+          "replay_of": null
+        }
+      ]
+    },
+    {
+      "case_id": "case_52bf52a0627647f1bffcc33fdda5d345",
+      "title": "Instructor grade override",
+      "selected_run_id": "run_b970cd6db38e4f6a9f7631e0c337b38d",
+      "prior_runs": [
+        {
+          "run_id": "run_0ec2e8e9a418446b967ba153285affb3",
+          "status": "issue",
+          "replay_of": null
+        },
+        {
+          "run_id": "run_728a0163b1b2490e96f9c0d4f915afba",
+          "status": "issue",
+          "replay_of": "run_0ec2e8e9a418446b967ba153285affb3"
+        }
+      ]
+    },
+    {
+      "case_id": "case_aeac497dd9fc4dc198c69033fe8449d0",
+      "title": "Answer-artifact file-verification boundary",
+      "selected_run_id": "run_25562f2132244b60922bf3ee028063cf",
+      "prior_runs": [
+        {
+          "run_id": "run_6f72cece57cc43658ac4c32fcf554a5a",
+          "status": "issue",
+          "replay_of": null
+        }
+      ]
+    }
+  ],
+  "excluded_original_cases": [
+    "Case 04",
+    "Case 07",
+    "Case 09",
+    "Case 10"
+  ],
+  "interpretation": "The selected ten contain eight pass and two issue outcomes, using the latest Judge result for each distinct Case. Case 03's approved replay passed and supersedes its initial issue in the selected-ten summary; the initial result remains disclosed as replay history. Case 05's latest approved replay passed and supersedes its initial issue and prior issue replay for counting; both prior outcomes remain disclosed as replay history. Case 08's latest replay passed and supersedes its initial issue and earlier issue replay for counting; both prior outcomes remain disclosed as replay history. Case 11's latest replay passed and supersedes its original issue; that prior outcome remains disclosed as replay history. The process/thread Case is represented by its latest passing replay; its two earlier issue judgments are disclosed separately. No replay adds a distinct Case. The passing bounded answer-artifact Case is selected as test 10 and replaces out-of-domain Algebra Case 09. Claim coverage remains unavailable for Cases 01, 08, 11, and 14; this does not change their overall Judge pass status."
+}

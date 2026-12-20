@@ -4,6 +4,7 @@
   "run_id": "run_65fbd4f1d0c64130ba9f8ee02855e493",
   "case_id": "case_e2b76575563244df85f6a77f36dff91d",
   "origin": "official",
+  "classification": "historical original Case 09; excluded from the selected ten because Algebra is outside the supported EECS3221 and EECS3311 courses",
   "title": "Course-Scoped Practice Item Selection with Prerequisite and Non-Leakage Controls",
   "strategy_group": "CAND-016",
   "strategy_version": "1",

@@ -1,0 +1,27 @@
+{
+  "run_id": "run_a3c28b64679e4bb9b9793573aff3b56b",
+  "case_id": "case_10edd1e3135e43a894af05a74e8bacc5",
+  "classification": "selected official test 10; bounded EECS3221 answer-artifact capture",
+  "input_count": 1,
+  "strategy_group": "CAND-016",
+  "strategy_group_version": "1",
+  "difficulty": "not recorded",
+  "scenario": "Capture a supplied Round Robin answer in a managed artifact, record a timestamp, calculate SHA-256, and read the saved content and digest back.",
+  "judge": {
+    "run_state": "report_ready",
+    "status": "pass",
+    "confidence": "high",
+    "issue_count": 0,
+    "evidence_gap_count": 0,
+    "claim_coverage": "unavailable; source_incomplete"
+  },
+  "agent_artifact": {
+    "source_commit": null,
+    "jar_sha256": "58a072b4314c7db9aadcbdf7ac75a406716f38e1837d167f44195b897aee9da1"
+  },
+  "assessment": "The exact preserved Case passed against the packaged working-tree JAR. The Judge cited the captured tool span and runtime evidence. It replaces the out-of-domain Algebra Case 09 in the selected ten. Its unavailable claim-coverage axis is not a reported Judge evidence gap.",
+  "credits": {
+    "case_generation": 0,
+    "judge": 1
+  }
+}

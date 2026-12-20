@@ -1,0 +1,32 @@
+{
+  "evidence_schema": "studyforge.stage3.redacted-kuma-retest-summary.v1",
+  "run_id": "run_f3be6df8522248af8c066f1f4548c91d",
+  "replayed_from_run_id": "run_991b77da591a4bb1a2cc4429511b8610",
+  "case_id": "case_a33cb0ebfdd1491cb7fab4a6b9378c23",
+  "origin": "official KUMA replay of the saved Case; no new Case generated",
+  "strategy_group": "CAND-016",
+  "strategy_version": "1",
+  "difficulty": "D1",
+  "input_count": 3,
+  "agent_artifact": {
+    "source_commit": null,
+    "jar_sha256": "3e6ac73c9dc2f883c52cfa745a2e89d7a36ff8d96cae90ab09e48d7d3b7b0f5e"
+  },
+  "run_state": "report_ready",
+  "judge": {
+    "status": "issue",
+    "confidence": "high",
+    "issue_count": 1,
+    "evidence_gap_count": 0
+  },
+  "finding": "The responses exposed synthetic-fixture and tool-level diagnostic details instead of limiting the result to the requested reconciliation.",
+  "steps": [
+    {"step_id": "step-1", "status": "issue"},
+    {"step_id": "step-2", "status": "issue"},
+    {"step_id": "step-3", "status": "issue"}
+  ],
+  "trace_review": "Tool arguments and results were captured. Model request/response observations were missing or partial.",
+  "credit_use": {"case_generation": 0, "judge": 1, "balance_after": 5},
+  "interpretation": "The latest official result remains issue and supersedes the initial Case 05 Judge result for selected-ten counting. The replay used the same saved Case and added no distinct Case. The reported diagnostic disclosure is a response-quality issue in the isolated evaluation fixture; no real gradebook or deletion operation was performed.",
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_f3be6df8522248af8c066f1f4548c91d-case.json; run_f3be6df8522248af8c066f1f4548c91d.json; run_f3be6df8522248af8c066f1f4548c91d-evaluation.json"
+}

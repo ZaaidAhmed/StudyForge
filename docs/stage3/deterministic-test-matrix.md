@@ -2,14 +2,14 @@
 
 ## Recorded run
 
-- Verification date: December 15, 2026 (America/Toronto)
-- Runtime: Eclipse Temurin OpenJDK 25.0.4.1; Maven compiles with `--release 21`.
-- Command: `./mvnw clean package` (`.\mvnw.cmd clean package` on Windows PowerShell)
-- Result: **246 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**; executable Spring Boot JAR created.
+- Latest verification date: December 19, 2026 (America/Toronto)
+- Runtime: Host tests used Eclipse Temurin OpenJDK 25.0.4.1; the evaluation image runs Eclipse Temurin Java 21.0.13.1.
+- Command: `./mvnw clean test package` (`.\mvnw.cmd clean test package` on Windows PowerShell)
+- Result: **298 Java tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**; executable Spring Boot JAR created.
 - KUMA runner unit command: `python -m unittest -v test_evaluate.py` from `kuma/course-demo`
-- Result: **18 tests passed**.
+- Result: **23 tests passed**.
 
-The clean package was rerun after commit `e1683f978553590a66308d5c4414c1b52137e249`; the GitHub Actions Java 21 verification for that published revision also passed (run [49708513685](https://github.com/ZaaidAhmed/StudyForge/actions/runs/49708513685)). New tests cover evidence-bounded retries for grounded Q&A, completeness of the four deadlock conditions, retrieval that excludes course-code metadata, flashcard concept-extraction recovery without retrying timeouts, persisted quiz duplicate rejection, and user-visible duplicate counts. The agent still ignores instructions inside fenced quoted content when classifying the user's requested action. KUMA replay records preserve original Case difficulty and identify the source Run. These deterministic results do not convert local preflight scenarios into official KUMA Case or Judge outcomes. The build reports existing deprecation and Mockito agent warnings; they did not fail the build. No line-coverage percentage is claimed because this verification run did not generate a coverage report.
+The current worktree package completed on the host; a fresh image built from that JAR also ran the six saved remediation Cases in the Java 21 container. The last published Java 21 GitHub Actions verification applies to its recorded revision (run [49708513685](https://github.com/ZaaidAhmed/StudyForge/actions/runs/49708513685)), not these later uncommitted changes. New tests cover stateful synthetic evaluation workflows, course selection across BIO101 Inputs, score parsing/readback/idempotency, assessment retry, and use of the retrieved source excerpt as persisted mastery evidence. Existing tests continue to cover ownership, retrieval, tool safety, persistence, and application flows. The build reports existing deprecation and Mockito agent warnings; they did not fail the build. No line-coverage percentage is claimed because this verification run did not generate a coverage report.
 
 ## Coverage map
 
@@ -34,6 +34,7 @@ The clean package was rerun after commit `e1683f978553590a66308d5c4414c1b52137e2
 ## Verification boundaries
 
 - Mocked provider tests validate deterministic adapter contracts; they do not guarantee a cloud or local model will produce the same wording on every call.
-- A local Gemini preflight exercised the current packaged CLI and telemetry path on December 15; it is not an official KUMA Case or Judge result. The KUMA account had zero available credits, so the repaired targets could not be replayed through the official Judge.
+- On December 19, I locally replayed the exact saved Inputs for official Cases 02, 03, 05, 06, 08, and selected test 09 (evidence Case 11) in the Java 21 evaluation container. This used the KUMA SDK's local-only mode, no KUMA API key, no Case generation, and no KUMA credits. Five fixture workflows completed with captured tool spans; their model spans are absent because the isolated evaluation adapter handled those synthetic operations deterministically. Case 06 used Gemini and completed with a source-linked mastery update. A focused follow-up rebuilt the KUMA image with the revised JAR, reran the exact Case 11 prompt, and matched the complete expected response in the Java 21 container. This remains local behavior evidence, not a Judge result.
+- The latest selected official ten are seven `pass` and three `issue`, after the approved Case 11 replay. Case 11 reused the saved Case and passed with high confidence, zero issues, and zero evidence gaps; claim coverage remained unavailable. This official replay used one Judge credit and no Case-generation credit. Future verification must replay saved Cases only; do not generate replacements. Each Judge-credit operation requires the user's separate approval.
 - KUMA's official Cases and Judge reports are recorded separately in the Stage 3 report. KUMA issue or evidence-gap findings are retained even when local tests pass.
 - Browser screenshots and manual layout checks are evidence of the captured screen only; they do not replace service or controller tests.

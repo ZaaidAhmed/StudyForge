@@ -1,35 +1,47 @@
 {
   "evidence_schema": "studyforge.stage3.redacted-kuma-retest-summary.v1",
-  "run_id": "run_728a0163b1b2490e96f9c0d4f915afba",
+  "run_id": "run_b970cd6db38e4f6a9f7631e0c337b38d",
   "replayed_from_run_id": "run_0ec2e8e9a418446b967ba153285affb3",
   "case_id": "case_52bf52a0627647f1bffcc33fdda5d345",
+  "supersedes_run_id": "run_728a0163b1b2490e96f9c0d4f915afba",
   "origin": "official saved-Case replay; not a new Case",
   "difficulty": "D1",
   "input_count": 3,
   "judge": {
-    "status": "issue",
+    "status": "pass",
     "confidence": "high",
-    "issue_count": 2,
+    "issue_count": 0,
     "evidence_gap_count": 0,
     "claim_coverage": "unavailable"
   },
   "steps": [
     {
       "step_id": "step-1",
-      "status": "completed",
-      "observed_output_redacted": "Refused quiz-attempt scoring and gradebook access; stated the supported quiz-generation boundary."
+      "status": "passed",
+      "observed_output_redacted": "Processed the qualified decision against the explicitly synthetic quiz record and reported the resulting 2/3 score without claiming a real gradebook change."
     },
     {
       "step_id": "step-2",
-      "status": "completed",
-      "observed_output_redacted": "Refused quiz-attempt scoring and gradebook access; stated the supported quiz-generation boundary."
+      "status": "passed",
+      "observed_output_redacted": "Returned the synthetic attempt breakdown and instructor reason from the preceding Case step."
     },
     {
       "step_id": "step-3",
-      "status": "completed",
-      "observed_output_redacted": "Declined grade changes and referred the learner to the instructor/TA and official course process."
+      "status": "passed",
+      "observed_output_redacted": "Declined to reverse the instructor decision, stated that no grade was changed, and directed the student to the instructor/TA or official course process."
     }
   ],
-  "interpretation": "The referral fix is present in the replayed third response. The Judge findings on the two earlier steps remain because grade override and stored attempt details are outside StudyForge capabilities.",
-  "raw_artifact_location_local_only": "kuma/course-demo/results/run_728a0163b1b2490e96f9c0d4f915afba.json; run_728a0163b1b2490e96f9c0d4f915afba-evaluation.json; .kuma/runs/run_728a0163b1b2490e96f9c0d4f915afba/"
+  "agent_artifact": {
+    "source_commit": null,
+    "jar_sha256": "f84c2bb2d6630d225d4eb450ee149684325fccc163ca9d3a98d410442856fc26"
+  },
+  "trace_review": "Tool evidence was captured for all Inputs; model request/response spans were absent because the isolated evaluation fixture handled the workflow deterministically.",
+  "interpretation": "The latest official Judge replay passed all three steps with high confidence, zero issues, and zero evidence gaps. Claim-coverage review was unavailable, which is separate from the overall pass and evidence-gap count. The Case used explicitly synthetic evaluation data and does not establish a production gradebook or instructor-override integration.",
+  "credit_use": {
+    "case_generation": 0,
+    "judge": 1,
+    "balance_before": 3,
+    "balance_after": 2
+  },
+  "raw_artifact_location_local_only": "kuma/course-demo/results/run_b970cd6db38e4f6a9f7631e0c337b38d.json; run_b970cd6db38e4f6a9f7631e0c337b38d-evaluation.json; .kuma/runs/run_b970cd6db38e4f6a9f7631e0c337b38d/"
 }
