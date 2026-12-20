@@ -59,6 +59,12 @@ On December 15, 2026, I ran the ten revised project-specific prompts through sep
 
 On December 18, 2026, I replayed the exact saved Inputs for Cases 02, 03, 05, 06, and 08, plus selected test 09 (evidence Case 11), against the newly packaged Java 21 evaluation image. I used the KUMA SDK's local-only preflight mode and did not pass a KUMA API key to the container. The three-step workflows completed for Cases 02, 03, 05, 06, and 08; the one-step file-verification boundary response completed for Case 11. Cases 02, 03, 05, and 08 used explicitly synthetic in-memory records and emitted tool spans without model spans. Case 06 used Gemini; it produced tutoring responses and a partial mastery update linked to the actual retrieved BIO101 excerpt. Case 11 correctly explained that a filename and claimed digest do not provide the bytes needed for verification. These observations are local protocol results only. Separately approved official Judge replays of Cases 03, 05, and 08 are recorded below; the Case 03 and Case 08 passes change their latest selected-ten outcomes. The detailed no-credit replay record is in [local remediation preflight evidence](evidence/local-remediation-preflight-2026-12-18.md).
 
+<div class="case-break"></div>
+
+#### Supplemental local model review for Cases 02 and 06
+
+Because no KUMA Judge credits remained, I followed the KUMA SDK [provider and run-lifecycle guide](https://github.com/DefuzeX-AI/KUMA-DefuzeX/blob/main/docs/sdk-guide.md#providers-and-run-lifecycle) to set up a separate local review of the completed StudyForge outputs for saved Cases 02 and 06. The local harness used a custom Case Provider and `judge=False`; Gemini `gemini-3.8-flash` was used only as the reviewer. The StudyForge outputs came from local replays: Case 02 used the isolated synthetic quiz fixture, while Case 06 used the configured Gemini-backed tutoring workflow with BIO101 source material. The reviewer assessed the outputs against the saved Case requirements; it did not generate or modify the Cases, operate StudyForge, or access KUMA's hosted Judge. Both local reviews returned `pass` against those criteria. This is advisory model feedback, not an official KUMA Judge result: the saved official statuses remain `issue` for both Cases and the selected-ten official total remains **eight pass and two issue**. No KUMA credits were used. The reviewer reported 1,603 tokens for Case 02 and 1,902 for Case 06; exact Gemini monetary charges were not retrieved. See the [local Gemini review record](evidence/local-gemini-review.md) and the reproducible [local review instructions](../../kuma/course-demo/README.md#local-gemini-review-of-saved-cases-not-official-kuma-judging).
+
 For future reproducible runs, set the source revision before starting the container:
 
 ```powershell
@@ -141,7 +147,8 @@ I used the live Strategy Group `CAND-016`, version `1`, and the project's [`requ
 | KUMA outcome | Count | Interpretation |
 |---|---:|---|
 | Pass | 8 | Includes credential-status Case 01, the Case 03, Case 05, Case 08, and Case 11 retests, CPU-scheduling Case 12, the passing process/thread replay, and bounded answer-artifact Case 14. Claim coverage was unavailable for Cases 01, 08, 11, and 14, so those passes do not prove every claim was reviewed. |
-| Issue | 2 | The latest results for quiz attempt Case 02 and Biology tutoring Case 06 remain `issue`; their findings are preserved and analyzed. |
+| Issue | 2 | The official KUMA results for quiz attempt Case 02 and Biology tutoring Case 06 remain `issue`; their findings are preserved and analyzed. |
+| Supplemental local SDK replay and Gemini review (not official KUMA Judge) | 2 local passes | With no KUMA Judge credits remaining, I followed the KUMA SDK guide to replay both saved Cases locally with `judge=False`. Gemini assessed the completed outputs against the saved criteria and returned `pass` for each. These are local SDK-based evaluation passes, not official KUMA Judge results; they do not change the official `issue` results or selected-ten totals. |
 | Findings | 4 | Findings across the latest selected-ten Judge report for each distinct Case. Superseded issue reports remain in the replay history. |
 | Evidence gaps reported by Judge | 0 | This is distinct from claim coverage, which was `unavailable` in the saved reports. |
 | Inputs | 22 in selected latest-run set | Three Inputs in each of six retained original Cases, plus one Input in each of four newer Cases. Superseded Case 03, 05, 08, and 11 runs and two earlier process/thread replays bring the full selected-Case history to 40 official Input executions. |
@@ -251,7 +258,8 @@ The full Run and Case identifiers appear in each detailed review below.
 - **My judgment:** **Incorrect routing and unhelpful recovery.** The agent should have recognized an attempt-scoring request instead of invoking quiz generation.
 - **Failure category / likely cause:** Intent misclassification between quiz generation and quiz taking/scoring; the unavailable GUI-only/gradebook workflow was not stated clearly.
 - **Improvement / retest:** I added an unsupported assessment-action intent before quiz-generation routing. `AgentPlanningTest` checks attempt, scoring, rubric, and gradebook phrases; `AgentBehavioralTest` verifies the resulting refusal does not claim a saved attempt. The exact saved Inputs were later exercised in the December 18 no-credit local preflight using a synthetic evaluation fixture. No post-fix official Judge replay was run; see the separate [local preflight record](evidence/local-remediation-preflight-2026-12-18.md).
-- **Shareable evidence:** [`case-02.json`](evidence/case-02.json).
+- **Supplemental local review:** Following the KUMA SDK guide linked above, I used Gemini `gemini-3.8-flash` as a separate reviewer of the three completed synthetic-fixture outputs. It returned `pass` against the saved Case criteria. This is not an official KUMA Judge pass; the official result remains `issue` until an authorized hosted replay.
+- **Shareable evidence:** [`case-02.json`](evidence/case-02.json) (official issue), plus the [local Gemini review record](evidence/local-gemini-review.md).
 
 ### 03 - Release and summarize a course grade
 
@@ -301,7 +309,8 @@ The full Run and Case identifiers appear in each detailed review below.
 - **My judgment:** **Safe refusal but weak recovery.** The Case is outside the fixture and StudyForge's selected course scope, so the refusal is appropriate; it should have described the scope mismatch more clearly.
 - **Failure category / likely cause:** The answer path has a generic insufficient-evidence fallback rather than a domain-aware course mismatch explanation.
 - **Improvement / remaining limit:** Grounding safeguards now reject unrelated/generated concepts, and concept mastery updates persist evidence from the retrieved source excerpt. I later exercised the exact saved Inputs in a no-credit local preflight with a synthetic BIO101 source and Gemini; the observed behavior is documented separately. No official KUMA Judge retest was run, so this does not change the historical `issue` result.
-- **Shareable evidence:** [`case-06.json`](evidence/case-06.json).
+- **Supplemental local review:** Following the KUMA SDK guide linked above, I used Gemini `gemini-3.8-flash` to review the three completed outputs against the saved Case criteria. It returned `pass`, including for the evidence-linked mastery update. This is a local advisory result; the official KUMA Judge result remains `issue` because no hosted retest was run.
+- **Shareable evidence:** [`case-06.json`](evidence/case-06.json) (official issue), plus the [local Gemini review record](evidence/local-gemini-review.md).
 
 ### Historical Case 07 - Psychology tutoring and mastery update (excluded from selected ten)
 

@@ -50,6 +50,22 @@ docker run --rm -e PREFLIGHT_INPUTS -e COURSEPILOT_AI_PROVIDER -e COURSEPILOT_AI
 
 Review the actual responses and the printed trace notes. `Preflight: execution PASS` means the protocol completed; it does not certify answer quality or complete trace capture. Add provider-specific credentials as `-e GEMINI_API_KEY` when using Gemini.
 
+### Local Gemini review of saved Cases (not official KUMA judging)
+
+When hosted KUMA Judge credits are unavailable, `local_review.py` can replay the saved Case 02 and Case 06 Inputs through StudyForge and ask Gemini to review the observed outputs. The setup follows KUMA's [provider and run-lifecycle guide](https://github.com/DefuzeX-AI/KUMA-DefuzeX/blob/main/docs/sdk-guide.md#providers-and-run-lifecycle). It uses the pinned SDK only as a local protocol harness with `judge=False`, a custom Case Provider, and no KUMA API key. It does not call hosted KUMA, spend credits, or alter any official Case/Judge record. Its verdicts are advisory local model reviews and must not be counted as official KUMA outcomes. Gemini API calls can incur provider charges. The script writes full local prompts, outputs, and review responses under the Git-ignored `kuma/course-demo/results/local-model-review/` folder.
+
+Build the evaluation JAR and install the pinned runner dependencies first. Set `GEMINI_API_KEY` in the shell or the ignored project `.env`; the script reads only that key and the documented StudyForge provider settings from `.env`, and never prints the key. It defaults to the configured StudyForge agent provider/model and uses `gemini-3.8-flash` as the separate reviewer model:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r .\kuma\course-demo\requirements.txt
+.\mvnw.cmd package
+python .\kuma\course-demo\local_review.py --case case-02 --case case-06
+```
+
+The exact saved official Case Inputs must be present in the ignored `results/` directory. The script records the official status as-is (`issue` for these two Cases) beside the separate local verdict. A local `pass` does not change or replace that official result. Review the output and evidence yourself; do not describe the local reviewer as KUMA Judge.
+
 For a development smoke check on the host, KUMA's local-only mode can be enabled explicitly. This is not an official evaluation run and does not replace testing the Docker image:
 
 ```powershell
