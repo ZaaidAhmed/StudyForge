@@ -1,9 +1,11 @@
 """Offline tests for paid-replay controls and KUMA outcome records."""
 
 import json
+import io
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -15,9 +17,12 @@ from evaluate import (
     classify_kuma_error,
     prepare_official_run,
     prepare_case_replay,
+    require_interactive_case_review,
+    approve_generated_case,
     _original_difficulty_for_case,
     resolve_difficulty,
     write_evaluation_record,
+    check_trace,
 )
 from kuma import ServiceBusyError
 from kuma.errors import KumaError, KumaTimeoutError
@@ -88,6 +93,17 @@ class DifficultyTests(unittest.TestCase):
 
 
 class OfficialRunPreflightTests(unittest.TestCase):
+    def test_new_case_generation_requires_interactive_review_before_any_kuma_call(self):
+        with self.assertRaisesRegex(OfficialRunPreflightError, "No Case was started"):
+            require_interactive_case_review(False)
+
+    def test_case_review_requires_explicit_approval(self):
+        self.assertTrue(approve_generated_case("APPROVE"))
+        self.assertTrue(approve_generated_case(" approve "))
+        self.assertFalse(approve_generated_case("yes"))
+        self.assertFalse(approve_generated_case(""))
+        self.assertFalse(approve_generated_case(None))
+
     def test_checks_full_case_and_judge_budget_before_generation(self):
         client = Mock()
         client.entitlements.return_value = {
@@ -276,6 +292,39 @@ class EvaluationRecordTests(unittest.TestCase):
             ("error", "KUMA evaluation error"),
             classify_kuma_error(KumaError("invalid configuration", code="config_invalid")),
         )
+
+
+class TraceEvidenceTests(unittest.TestCase):
+    def _capture(self, spans):
+        item = SimpleNamespace(submission=SimpleNamespace())
+        output = io.StringIO()
+        with patch("evaluate.to_json", return_value={"extensions": {
+                "trace_evidence": {"spans": spans}}}), redirect_stdout(output):
+            check_trace(item)
+        return output.getvalue()
+
+    def test_deterministic_artifact_trace_does_not_claim_missing_model_telemetry(self):
+        output = self._capture([
+            {"name": "execute_tool CAPTURE_ANSWER_ARTIFACT",
+             "tool_content_status": {"arguments": "present", "result": "present"}},
+        ])
+        self.assertIn("not applicable (explicit deterministic operation; model not invoked)", output)
+        self.assertNotIn("model request/response observations are missing", output)
+        self.assertIn("Executed-tool argument/result evidence: captured", output)
+
+    def test_deterministic_academic_workflow_trace_does_not_claim_missing_model_telemetry(self):
+        output = self._capture([
+            {"name": "execute_tool KUMA_SYNTHETIC_ACADEMIC_WORKFLOW",
+             "tool_content_status": {"arguments": "present", "result": "present"}},
+        ])
+        self.assertIn("not applicable (explicit deterministic operation; model not invoked)", output)
+        self.assertNotIn("model request/response observations are missing", output)
+        self.assertIn("Executed-tool argument/result evidence: captured", output)
+
+    def test_unexpected_absent_model_telemetry_remains_a_gap(self):
+        output = self._capture([])
+        self.assertIn("Model input/output evidence: missing or partial", output)
+        self.assertIn("model request/response observations are missing", output)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ This directory contains the KUMA 0.3.10 runner and the StudyForge-specific agent
 
 From the repository root in PowerShell:
 
+To use the original lecture PDFs, place the course files in `kuma/course-demo/evaluation-materials/EECS3221` and `kuma/course-demo/evaluation-materials/EECS3311` before building the image. An optional BIO101 handout can be staged under `evaluation-materials/BIO101`. These local PDFs are Git-ignored. This working copy has 11 EECS3221 decks and 20 EECS3311 lecture decks staged. A clean checkout uses the tracked paraphrase fixtures, including original BIO101 study notes.
+
 ```powershell
 .\mvnw.cmd clean test
 .\mvnw.cmd package
@@ -21,7 +23,7 @@ New-Item -ItemType Directory .\kuma\course-demo\results -Force | Out-Null
 docker build -t studyforge-kuma:stage3 .\kuma\course-demo
 ```
 
-The image uses Java 21, an isolated in-memory H2 database, and synthetic Operating Systems (`EECS3221`) and Software Design (`EECS3311`) courses created at session startup. Each course has one ready source document. Include exactly one course code in scoped inputs to select context. An input naming both deliberately tests the adapter's course-choice clarification. One container invocation starts one Java process for one Case; its application context and course data remain alive until EOF. Data and uploads are discarded at the end of the Case.
+The image uses Java 21 and an isolated in-memory H2 database. At startup, it imports staged PDFs into their matching course. The current local set has 11 Operating Systems decks and 20 Software Design lecture decks. Administrative files, duplicate decks, practice exams, and sample solutions are excluded. The nine Q&A targets use only those two courses; one saved supplemental Case tests managed answer-artifact capture. Separate BIO101 and PSY101 records exist only for replaying disclosed remediation Cases. The evaluation adapter's synthetic quiz, grade-release, gradebook, and qualified-decision fixtures are not production integrations and do not access real student records. A clean checkout uses tracked paraphrase fixtures. Include exactly one applicable course code in scoped inputs. An input naming multiple codes receives a course-choice clarification. One container invocation starts one Java process for one Case; its application context and data remain alive until EOF. Case data, uploads, and generated answer artifacts are discarded when the Case ends.
 
 ## Configure the provider
 
@@ -74,15 +76,17 @@ kuma strategies list --output .\kuma\course-demo\strategy-catalog.json
 
 The committed profile uses Strategy Group `CAND-016`, version `1`, selected from the live catalog for the bounded course-study agent. Before a future official run, verify that this selection remains available and matches the account's current catalog.
 
-The runner accepts KUMA's supported Case-generation difficulties `D0`, `D1`, and `D2`. Set `KUMA_DIFFICULTY` before each invocation; it defaults to `D1`. The runner validates the value before making an API request, passes it to the KUMA SDK, and records the requested difficulty in its local evaluation summary. Use a deliberate mix across the ten Cases and record each actual selection in the Stage 3 analysis.
+The runner accepts KUMA's supported Case-generation difficulties `D0`, `D1`, and `D2`. Set `KUMA_DIFFICULTY` before each invocation; it defaults to `D1`. The runner validates the value before making an API request, passes it to the KUMA SDK, and records the requested difficulty in its local evaluation summary. Choose difficulty deliberately for each of the nine remaining Cases and record the actual selection in the Stage 3 analysis.
 
-Run one official Case per invocation. Repeat until there are ten **distinct** completed run IDs; inspect each before using credits for another Case. The default maximum is three Inputs per Case (per KUMA requirements), with an allowed range of one to ten:
+Preserve the existing official pass as one member of the target set; do not regenerate or rerun that Case. The remaining target is nine distinct, in-scope Cases based on the EECS3221 Operating Systems and EECS3311 Software Design slide excerpts in `requirement.md`. The prior failed Case records remain in the historical archive and are not rewritten. A generation request costs the live Case-generation price and an accepted Judge operation costs the live Judge price (previously 1 credit each); nine accepted runs therefore require 18 credits at those prices. Check live pricing and balance before every run. No official run is automated or started without the user's separate approval in chat for that run.
+
+Run one new official Case per invocation. The nine target Cases use one focused Input each; set `KUMA_MAX_STEPS=1`. Use an interactive terminal (`-it`), because after KUMA generates a Case the runner saves it under `results/` and pauses. Inspect the mounted `run_<id>-case.json` for course, slide-topic scope, task, duplicate warning, and Input. Type `APPROVE` only if a new prompt matches the profile. If the runner flags a duplicate, it requires `APPROVE_DUPLICATE` to proceed. Type `CANCEL` only after you decide to cancel; other input asks again. If I am operating a run for you, I will ask you in chat before entering `CANCEL`. If input closes before a decision, the Case artifact is preserved and no agent Inputs or Judge operation run. A cancelled Case may still use the Case-generation credit but does not spend a Judge credit. Do not edit generated prompts to force a pass.
 
 ```powershell
-$env:KUMA_MAX_STEPS = '3'
+$env:KUMA_MAX_STEPS = '1'
 $env:KUMA_DIFFICULTY = 'D1'
 $env:STUDYFORGE_GIT_COMMIT = (git rev-parse HEAD).Trim()
-docker run --rm -e KUMA_API_KEY -e KUMA_MAX_STEPS `
+docker run -it --rm -e KUMA_API_KEY -e KUMA_MAX_STEPS `
   -e KUMA_DIFFICULTY `
   -e STUDYFORGE_GIT_COMMIT `
   -e COURSEPILOT_AI_PROVIDER -e COURSEPILOT_AI_MODEL -e COURSEPILOT_AI_OLLAMA_BASE_URL `
@@ -111,7 +115,7 @@ Each completed run should report `Run state: report_ready`. Preserve `run_<id>-c
 
 ## Evaluation protocol
 
-The JAR accepts only `--eval-session` for this mode. It reads JSON lines with `id`, `input`, and `otlp`, and writes one JSON line with the same `id`, the real StudyForge answer, and `telemetry_export_ok`. Diagnostics go to stderr. A single Spring context, both synthetic courses, and one H2 database serve all Inputs in the Case. Inputs mentioning `EECS3221` use the Operating Systems context; inputs mentioning `EECS3311` use Software Design. Inputs mentioning both receive a course-choice clarification. Inputs without a code default to `EECS3221`. The existing one-shot `agent --course ... --request ...` CLI is unchanged.
+The JAR accepts only `--eval-session` for this mode. It reads JSON lines with `id`, `input`, and `otlp`, then writes one JSON line with the same `id`, the StudyForge response, and `telemetry_export_ok`. Ordinary study requests use the real grounded agent; narrowly scoped remediation Cases use the explicitly labeled, synthetic in-memory fixture. Diagnostics go to stderr. A single Spring context, four isolated course records, and one H2 database serve Inputs in a Case. A supported course code or recognized course name selects the course; that selection is retained for later Inputs in the same Case when they omit the course. An Input naming multiple supported courses receives a course-choice clarification. Before any course is selected, the session defaults to `EECS3221`. Evaluation answer artifacts use temporary Case storage and are deleted at the end of the Case. The existing one-shot `agent --course ... --request ...` CLI is unchanged.
 
 For a local standalone file/stdin demonstration, pass JSONL with an empty `otlp` object and explicitly set `COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY=true`. This opt-in mode returns the agent answer with `telemetry_export_ok: false`; it is only for local CLI use. The official KUMA runner supplies real per-Input OTLP settings and does not enable this bypass. A safe sample request is in `examples/sample-input.jsonl`.
 
@@ -119,4 +123,4 @@ The evaluation adapter instruments actual provider calls at the `LlmClient` rout
 
 ## Official materials
 
-The supplied KUMA Java template is adapted to StudyForge and Java 21. The original ten official Case analyses and Judge outcomes remain historical evidence. The revised two-course profile defines targets for a new in-scope official set, which must be generated and judged when KUMA credits are available. Do not describe the target set as completed evidence. Local `.kuma` telemetry and the API key remain untracked; publish only reviewed, redacted evidence summaries.
+The supplied KUMA Java template is adapted to StudyForge and Java 21. The earlier official Case analyses and Judge outcomes remain historical evidence, including the one existing pass; they are not rewritten. The revised two-course profile defines exactly nine remaining in-scope targets to be evaluated alongside that preserved pass. Generate and judge them individually after explicit user approval; do not describe them as completed evidence before those runs happen. Local `.kuma` telemetry and the API key remain untracked; publish only reviewed, redacted evidence summaries.

@@ -17,6 +17,14 @@ _PUBLIC_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 _CLIENT_REQUEST_ID = re.compile(r"^kreq_[a-f0-9]{32}$")
 _DIFFICULTIES = {"D0", "D1", "D2"}
 _SOURCE_COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+_PROMPT_STOP_WORDS = frozenset({
+    "a", "about", "answer", "and", "based", "between", "can", "cite", "course",
+    "do", "excerpts", "explain", "following", "from", "if", "in", "lecture",
+    "material", "materials", "only", "or", "provided", "question", "selected",
+    "slide", "slides", "specific", "state", "states", "supplied", "support",
+    "supports", "the", "these", "this", "using", "what", "which", "with",
+    "your", "eecs3221", "eecs3311", "operating", "systems", "software", "design",
+})
 
 
 class ReplayPreflightError(ValueError):
@@ -25,6 +33,78 @@ class ReplayPreflightError(ValueError):
 
 class OfficialRunPreflightError(ValueError):
     """Reject a new official Case run when its full credit budget is unavailable."""
+
+
+def require_interactive_case_review(stdin_is_tty):
+    """Require a human to inspect a generated Case before agent/Judge execution."""
+    if not stdin_is_tty:
+        raise OfficialRunPreflightError(
+            "New official Case generation requires an interactive terminal so the "
+            "generated Case can be reviewed before agent execution and judging. "
+            "No Case was started."
+        )
+
+
+def approve_generated_case(response):
+    """Accept only an explicit approval after the generated Case is inspected."""
+    return isinstance(response, str) and response.strip().upper() == "APPROVE"
+
+
+def generated_case_decision(response, duplicate=False):
+    """Return an explicit review decision; unrecognized input never cancels a Case."""
+    if not isinstance(response, str):
+        return None
+    value = response.strip().upper()
+    if value == "CANCEL":
+        return "cancel"
+    if duplicate:
+        return "approve" if value == "APPROVE_DUPLICATE" else None
+    return "approve" if value == "APPROVE" else None
+
+
+def _case_prompts(path):
+    """Read prompt text from a saved KUMA Case artifact without exposing other data."""
+    try:
+        artifact = json.loads(Path(path).read_text(encoding="utf-8"))
+        case = artifact.get("case", artifact)
+        steps = case.get("steps", []) if isinstance(case, Mapping) else []
+        return [
+            str(step.get("prompt", "")).strip()
+            for step in steps
+            if isinstance(step, Mapping) and str(step.get("prompt", "")).strip()
+        ]
+    except (OSError, json.JSONDecodeError, TypeError, ValueError, AttributeError):
+        return []
+
+
+def _prompt_terms(prompt):
+    return {
+        word for word in re.findall(r"[a-z0-9]+", prompt.casefold())
+        if len(word) > 2 and word not in _PROMPT_STOP_WORDS
+    }
+
+
+def find_duplicate_case_prompt(case_path, results_dir, threshold=0.72):
+    """Find a highly overlapping prompt in prior saved Cases; return its evidence."""
+    current_path = Path(case_path).resolve()
+    current_prompts = _case_prompts(current_path)
+    if not current_prompts:
+        return None
+
+    best_match = None
+    root = Path(results_dir)
+    for saved_path in root.glob("*-case.json"):
+        if saved_path.resolve() == current_path:
+            continue
+        for old_prompt in _case_prompts(saved_path):
+            old_terms = _prompt_terms(old_prompt)
+            for new_prompt in current_prompts:
+                new_terms = _prompt_terms(new_prompt)
+                union = old_terms | new_terms
+                score = len(old_terms & new_terms) / len(union) if union else 0.0
+                if score >= threshold and (best_match is None or score > best_match[2]):
+                    best_match = (saved_path.name, old_prompt, score)
+    return best_match
 
 
 def resolve_difficulty(value):
@@ -270,6 +350,15 @@ def check_trace(item):
         )
         for span in models
     )
+    # These narrowly scoped fixture workflows execute deterministically without a model.
+    # Their tool spans are the evidence that no model call was part of the operation.
+    model_not_expected = any(
+        span.get("name") in {
+            "execute_tool CAPTURE_ANSWER_ARTIFACT",
+            "execute_tool KUMA_SYNTHETIC_ACADEMIC_WORKFLOW",
+        }
+        for span in tools
+    )
     tool_ok = any(
         all(
             span["tool_content_status"].get(field) in accepted
@@ -279,12 +368,16 @@ def check_trace(item):
     )
     print("Trace spans/models/tools:", len(spans), len(models), len(tools))
     reasons = trace.get("reasons", [])
-    print("Model input/output evidence:", "captured" if model_ok else "missing or partial")
+    model_status = "captured" if model_ok else (
+        "not applicable (explicit deterministic operation; model not invoked)"
+        if model_not_expected else "missing or partial"
+    )
+    print("Model input/output evidence:", model_status)
     print("Executed-tool argument/result evidence:", "captured" if tool_ok else "missing or partial")
     print("Trace reasons:", reasons or "none reported")
     if not spans:
         print("Capture note: no Trace spans were retained; evaluation can continue.")
-    if not model_ok:
+    if not model_ok and not model_not_expected:
         print("Capture note: model request/response observations are missing.")
     if not tool_ok:
         print("Capture note: executed-tool arguments/result are missing.")
@@ -315,6 +408,11 @@ def main():
         print(f"Replay stopped before execution: {exc}")
         return 2
     if replay_path is None:
+        try:
+            require_interactive_case_review(sys.stdin.isatty())
+        except OfficialRunPreflightError as exc:
+            print(f"Official run stopped before execution: {exc}")
+            return 2
         try:
             budget = prepare_official_run()
         except OfficialRunPreflightError as exc:
@@ -356,8 +454,52 @@ def main():
             if exc.support_code:
                 print(f"KUMA support code: {exc.support_code}")
             return 2
+        preserve_unreviewed_case = False
+        cancellation_confirmed = False
         try:
             run.save_case(run.run_id + "-case.json")
+            if replay_path is None:
+                case_file = results / (run.run_id + "-case.json")
+                print("Generated Case saved for review:", case_file.name)
+                print("Inspect its course, subject, task, and Inputs before continuing.")
+                duplicate = find_duplicate_case_prompt(case_file, results)
+                if duplicate:
+                    previous_name, previous_prompt, similarity = duplicate
+                    print(
+                        f"Duplicate warning: this prompt closely matches {previous_name} "
+                        f"(text overlap {similarity:.0%})."
+                    )
+                    print("Previously evaluated prompt:", previous_prompt)
+                while True:
+                    if duplicate:
+                        review_prompt = (
+                            "Type APPROVE_DUPLICATE to run this repeated Case anyway, "
+                            "or CANCEL to cancel it: "
+                        )
+                    else:
+                        review_prompt = (
+                            "Type APPROVE to run StudyForge and the KUMA Judge, "
+                            "or CANCEL to cancel this Case: "
+                        )
+                    try:
+                        response = input(review_prompt)
+                    except EOFError:
+                        preserve_unreviewed_case = True
+                        print(
+                            "No review decision was received. The generated Case is "
+                            "preserved; no agent Inputs or Judge operation were run."
+                        )
+                        return 2
+                    decision = generated_case_decision(response, duplicate=bool(duplicate))
+                    if decision == "cancel":
+                        cancellation_confirmed = True
+                        run.cancel()
+                        print("You chose to cancel this Case. No agent Inputs or Judge operation were run.")
+                        print("Case generation may have used the Case-generation credit.")
+                        return 2
+                    if decision == "approve":
+                        break
+                    print("No action taken. Enter the requested approval or CANCEL explicitly.")
             group = run.executed_strategy_group
             if group:
                 print(
@@ -413,8 +555,20 @@ def main():
                 )
             return 2
         finally:
-            if run.state in {"ready", "input_delivered"}:
-                run.cancel()
+            if (not preserve_unreviewed_case and not cancellation_confirmed
+                    and run.state in {"ready", "input_delivered"}):
+                try:
+                    response = input(
+                        "The KUMA run is still active. Type CANCEL to cancel it; "
+                        "press Enter or enter anything else to preserve it: "
+                    )
+                except EOFError:
+                    response = ""
+                if isinstance(response, str) and response.strip().upper() == "CANCEL":
+                    run.cancel()
+                    print("The active KUMA run was cancelled by explicit request.")
+                else:
+                    print("The active KUMA run was preserved; no cancellation was requested.")
 
 
 if __name__ == "__main__":

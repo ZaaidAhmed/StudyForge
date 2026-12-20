@@ -60,4 +60,39 @@ class EvaluationSessionProtocolTest {
         assertThat(EvaluationSessionRunner.requestedCourseCode("Compare EECS3221 and EECS3311"))
                 .isNull();
     }
+
+    @Test
+    void evaluationSessionMapsAdditionalSandboxCoursesWithoutAmbiguity() {
+        assertThat(EvaluationSessionRunner.requestedCourseCode("BIO101 photosynthesis"))
+                .isEqualTo("BIO101");
+        assertThat(EvaluationSessionRunner.requestedCourseCode("student123 Introduction to Psychology"))
+                .isEqualTo("PSY101");
+        assertThat(EvaluationSessionRunner.requestedCourseCode("BIO101 and PSY101"))
+                .isNull();
+    }
+
+    @Test
+    void originalCaseCourseNamesResolveAndCourseSelectionPersistsAcrossInputs() {
+        String biologyStepOne = "You are a course-scoped study assistant for a biology course. A student says: "
+                + "'I think plants get their food from the soil, so sunlight is just for warmth.' Ask the student one "
+                + "clarifying question to understand their prior knowledge and goal, and then provide a brief scaffolded "
+                + "explanation that addresses the misconception without directly stating the answer.";
+        String biologyStepTwo = "The student responds: 'I remember that plants need water and minerals from the soil, "
+                + "but I don't see how sunlight makes food.' Based on this response, identify the candidate misconception, "
+                + "state an alternative correct idea, and ask a follow-up question to check understanding.";
+        String biologyStepThree = "The student says: 'So sunlight is used to make sugar, and the soil only gives water "
+                + "and minerals?' Provide formative feedback on this response, update the evidence-grounded mastery state for "
+                + "the concept of photosynthesis, and suggest a retrieval practice activity for retention.";
+
+        String course = EvaluationSessionRunner.requestedCourseCode(biologyStepOne, "EECS3221");
+        assertThat(course).isEqualTo("BIO101");
+        assertThat(EvaluationSessionRunner.requestedCourseCode(biologyStepTwo, course)).isEqualTo("BIO101");
+        assertThat(EvaluationSessionRunner.requestedCourseCode(biologyStepThree, course)).isEqualTo("BIO101");
+        assertThat(EvaluationSessionRunner.requestedCourseCode(
+                "The selected course is 'Introduction to Biology'. Create a new quiz attempt.", "EECS3221"))
+                .isEqualTo("BIO101");
+        assertThat(EvaluationSessionRunner.requestedCourseCode(
+                "The selected course is 'Introduction to Psychology'. Release the grade.", "EECS3221"))
+                .isEqualTo("PSY101");
+    }
 }

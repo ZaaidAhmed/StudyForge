@@ -14,6 +14,8 @@ config.local.json
 .vscode/
 scripts/node_modules/
 kuma/course-demo/my-agent.jar
+kuma/course-demo/evaluation-materials/**
+!kuma/course-demo/evaluation-materials/.gitkeep
 kuma/course-demo/results/
 kuma/course-demo/.venv/
 kuma/course-demo/strategy-catalog.json

@@ -1,0 +1,38 @@
+EECS3311 Software Design lecture excerpts
+Synthetic evaluation material made from concise paraphrases of lecture slides supplied for EECS 3311. Each note names its source lecture and slide/page. This is a scope-controlled summary, not a copy of the slide decks. Practice exams, sample solutions, administrative material, and duplicate decks are intentionally excluded.
+
+OBJECT-ORIENTED DESIGN — OOP Design, slide 8: A class defines a type of object and describes characteristics common to its instances. Java programs are organized as classes.
+
+UNIT TESTING WITH JUNIT — JUnit, slide 2: A unit test targets one class or method; a test case checks one method's response to a particular set of inputs; a test suite groups cases; and a test runner executes tests and reports results. JUnit fixtures can run setup and teardown around each test (slide 4).
+
+UML PURPOSE AND CLASS DIAGRAMS — UML, slides 3 and 12: UML is a standardized graphical language for communicating requirements and design independently of implementation. A class diagram shows classes, their responsibilities, relationships, attributes, and operations. ACTIVITY AND SEQUENCE DIAGRAMS — UML II, slides 4 and 9: Activity diagrams show the flow of activities in a use case or process. Sequence diagrams show ordered messages or method invocations among objects over their lifetimes.
+
+SOLID PRINCIPLES — SOLID, slide 3: The principles aim to make object-oriented designs easier to understand, extend, and maintain. SRP limits a class to one responsibility; OCP favors extension without modifying stable code; LSP preserves client expectations when a subtype replaces its base; ISP avoids forcing clients to depend on unused operations; DIP makes high-level code depend on abstractions. The SalesData/printing example separates responsibilities (slides 4-8); the LSP substitution rule is described on slide 12; the ISP example shows unused printer operations burdening implementers (slide 20); DIP and factory examples appear on slides 22 and 27.
+
+DESIGN-PATTERN ELEMENTS AND CREATION — Creational Design Patterns, slide 5: A pattern description includes its name, problem, solution, and consequences. Singleton intends a class to have one instance (slide 13). A factory can select and create a concrete product so client code need not depend directly on those concrete class names (slides 25 and 35).
+
+STRUCTURAL PATTERNS — Structural Patterns, slides 3 and 6-7: Structural patterns combine classes or objects into larger structures. An Adapter converts one class's interface to another expected by a client; an object adapter uses composition to hold the adaptee and translate the client's request.
+
+BEHAVIORAL PATTERNS — Behavioral Patterns, slide 42: Observer establishes a one-to-many dependency so registered dependents are notified when a subject changes. Strategy defines a family of algorithms behind a common interface, allowing clients and algorithms to vary independently (slide 54); its benefits and interface/data-passing costs are discussed on slide 60. The lecture also covers Visitor, Iterator, State, and Command (slide 3).
+
+SOFTWARE-PROCESS MODELS — Software-Process Patterns, slide 8: Code-and-fix iterates coding and debugging; Waterfall is a relatively linear sequence; iterative models include prototyping. The Waterfall lecture describes predefined steps, documented outputs, and completion of one step before the next (slide 16).
+
+SOFTWARE ARCHITECTURE — Software Architecture, slide 8: Architectural design identifies system subsystems and their relationships; a subsystem provides or consumes services from other subsystems. Component diagrams model components and the interfaces through which they interact (slide 15). The lecture presents the 4+1 architectural view model (slide 7).
+
+TEST-DRIVEN DEVELOPMENT — TDD, slide 3: TDD writes a test before implementation and repeats a short development cycle. The Red-Green-Refactor process intentionally observes a failing test, implements enough to pass it, and then refactors while keeping tests green (slides 5-6).
+
+TEST-CASE QUALITY AND COVERAGE — Write Good Test Cases, slide 40: Line/statement, branch, condition, and path coverage measure different aspects of executed code; high coverage alone does not prove that assertions or expected behavior are correct. The lecture develops test design using control-flow graphs and examples (slides 3-16).
+
+INPUT-SPACE PARTITIONING — Input Space, slide 5: A program's input domain is the set of possible inputs and can be extremely large. A partition divides that domain into pairwise-disjoint blocks whose union covers the domain (slide 8). Testing selects a practical subset intended to reveal faults within a limited budget (slide 12).
+
+DESIGN BY CONTRACT — DbC, slides 4 and 6: Software components interact under precise, two-way contracts between a client requesting work and a supplier performing it; each side has obligations and benefits.
+
+TEST AUTOMATION — Test Automation, slide 3: Test automation uses separate software to control tests, generate inputs and expected results, run suites without manual intervention, and evaluate pass/fail outcomes. Automated test generation can pair a test-input generator with the class under test (slide 9).
+
+JML CONTRACTS — DbC with JML, slides 6 and 9-10: JML can specify method preconditions (`requires`), postconditions (`ensures`), loop invariants/variants, and class invariants. Method specifications can constrain assignable state; class invariants must hold at public method boundaries. MORE JML — More JML, slides 11 and 13: Quantified expressions describe whether all or some elements satisfy a Boolean condition; the lecture covers universal and existential quantifiers.
+
+AGENT PROCESS — Agent Process, slides 1-4 and 14-16: The lecture introduces an agent as a system using tools and results in an interaction loop, then discusses agent capabilities, safety, harness engineering, and sandboxing. Tool calls and their results are part of the agent trajectory (slides 2-5).
+
+CODING AGENTS — Coding Agent, slides 1 and 40: The lecture discusses software engineering with AI and examines security and privacy risks in AI-native development environments. This source does not authorize the StudyForge evaluation agent to access external tools or user files.
+
+PATTERNS IN THE JAVA SDK — Java SDK Design Patterns, slides 1-8: The examples group Builder and Factory Method as creational patterns, Adapter/Decorator/Facade as structural patterns, and Strategy/Observer/Chain as behavioral patterns. The code examples emphasize each pattern's roles and interface boundaries.

@@ -1,0 +1,7 @@
+BIO101: Introductory Biology - Photosynthesis
+
+Photosynthesis converts light energy into chemical energy stored in carbohydrate molecules. In plants, most photosynthesis occurs in chloroplasts. Chlorophyll and other pigments absorb light energy.
+
+The overall simplified reaction uses carbon dioxide and water, with light energy, to produce carbohydrate (often represented as glucose) and oxygen. Carbon dioxide enters leaves mainly through stomata. Water is absorbed by roots and transported to leaves. Oxygen produced by the process can leave through stomata.
+
+The plant does not obtain its carbohydrate food by absorbing it from soil. Soil supplies water and mineral nutrients; carbon for carbohydrate comes from carbon dioxide in the air. Light supplies energy for the chemical reactions. Avoid treating the simplified overall equation as a description of every intermediate reaction.

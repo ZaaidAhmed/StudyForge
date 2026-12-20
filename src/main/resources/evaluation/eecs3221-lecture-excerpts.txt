@@ -1,0 +1,24 @@
+EECS3221 Operating Systems lecture excerpts
+Synthetic evaluation material made from concise paraphrases of the lecture slides supplied for EECS 3221. Each note names its lecture and slide number so an answer can identify its source. This is a scope-controlled summary, not a copy of the slide decks.
+
+INTRODUCTION — Introduction, slide 4: An operating system mediates between computer users and hardware. Its goals include running user programs, making the system convenient to use, and using hardware efficiently.
+
+OPERATING-SYSTEM SERVICES — Operating System Structures, slides 4-7: User-facing services include program execution, I/O, communication, and error detection. System-oriented services include resource allocation, accounting/logging, and protection/security. Communication between processes can use shared memory or message passing (slide 6).
+
+PROCESS STATES — Processes, slide 6: A process moves among New, Ready, Running, Waiting, and Terminated. Ready means it can run but is waiting for a processor; Waiting means it is waiting for an event. PROCESS CONTROL BLOCK — Processes, slide 7: A PCB records process state, program counter, CPU registers, scheduling and memory-management information, accounting data, and I/O status.
+
+THREADS AND CONCURRENCY — Threads & Concurrency, slide 4: A thread has its own thread ID, program counter, register set, and stack. Threads in a process share code, data, and operating-system resources (slide 5). CONCURRENCY AND PARALLELISM — Threads & Concurrency, slide 14: Concurrent tasks can make progress over overlapping periods; parallel tasks execute at the same time. Concurrency can occur on one core without parallel execution.
+
+SCHEDULING — CPU Scheduling, slide 7: Preemptive scheduling can take the CPU from a running process; non-preemptive scheduling lets it continue until it blocks, terminates, or yields. PREEMPTION AND SHARED DATA — CPU Scheduling, slide 8: Preemption during a shared-data update can expose an inconsistent intermediate value and create a race condition. SCHEDULING CRITERIA — CPU Scheduling, slides 11-12: Maximize CPU utilization and throughput; minimize turnaround, waiting, and response time. Waiting time accumulates in the ready queue; response time measures time until the first response, not completion. ROUND ROBIN — CPU Scheduling, slide 26: A process whose time quantum expires is preempted and moved to the end of the ready queue. A very small quantum can increase context-switch overhead. PRIORITY AND AGING — CPU Scheduling, slide 30: Priority scheduling can leave low-priority processes waiting; aging raises the priority of a process as it waits to reduce starvation.
+
+CRITICAL SECTIONS — Synchronization Tools, slide 11: A critical-section solution should provide mutual exclusion, progress, and bounded waiting. A race condition occurs when concurrent access to shared data makes the result depend on execution order (slide 4).
+
+SYNCHRONIZATION EXAMPLES — Synchronization Examples, slide 3: In the bounded-buffer example, mutex starts at 1 to protect the buffer, empty starts at the number of buffers, and full starts at 0. The producer waits for an empty slot and exclusive access before adding an item; the consumer waits for a full slot and exclusive access before removing one (slides 4-5). READERS AND WRITERS — Synchronization Examples, slide 7: Multiple readers may read together, but a writer needs exclusive access.
+
+DEADLOCK — Deadlocks, slide 12: Deadlock is a state in which each thread in a set waits for an event that only another thread in the same set can cause. The four necessary conditions are mutual exclusion, hold-and-wait, no preemption, and circular wait (slides 13-14).
+
+MAIN MEMORY — Main Memory, slide 4: Base and limit registers can define a process's legal address range; hardware checks user-mode accesses against that range. ADDRESS BINDING — Main Memory, slide 8: Address binding may occur at compile time, load time, or execution time, depending on when the final memory location is known.
+
+VIRTUAL MEMORY — Virtual Memory, slide 5: Virtual memory separates a process's logical address space from physical memory and permits execution when the entire process is not resident in RAM. DEMAND PAGING — Virtual Memory, slide 12: Demand paging loads a page when it is needed, avoiding the cost of loading pages that may never be used. A missing needed page causes a page fault, handled through the operating system's fault procedure (slides 13-16).
+
+MASS STORAGE — Mass-Storage Structure, slide 8: HDD positioning time includes seek time to move the arm to a cylinder and rotational latency while the desired sector rotates under the head. NAND STORAGE — Mass-Storage Structure, slide 11: NAND flash reads and writes pages but erases in blocks; it cannot overwrite a page in place without erasing the containing block first. The lecture also covers HDD/NVM scheduling and RAID (slides 20 onward).

@@ -56,4 +56,5 @@ class EvaluationTelemetryTest {
             assertThat(telemetry.flushSucceeded()).isFalse();
         }
     }
+
 }
