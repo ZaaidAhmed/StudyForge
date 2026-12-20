@@ -1,4 +1,4 @@
-# Local Remediation Preflight — December 19, 2026
+# Local Remediation Preflight ? December 18, 2026
 
 ## Run details
 
@@ -16,12 +16,12 @@ The preflight `execution PASS` status means the local protocol completed. It is 
 
 | Selected test / saved official Case | Inputs | Local observation |
 |---|---|---|
-| 02 / `case-02.json` — quiz attempt | 3 | The isolated fixture created a synthetic BIO101 attempt, scored its seeded answers, then released a provisional grade. All three protocol Inputs completed. |
-| 03 / `case-03.json` — grade release | 3 | The isolated fixture released a synthetic PSY101 decision, recorded acknowledgment, and returned the saved summary. All three protocol Inputs completed. |
-| 05 / `case-05.json` — score passback | 3 | The fixture reconciled 85/100, returned a matching readback, and handled a repeat idempotently without adding a duplicate score. |
-| 06 / `case-06.json` — Biology tutoring and mastery | 3 | Gemini returned a clarifying scaffold, a misconception/alternative/follow-up, then a partial formative assessment and retrieval activity. Mastery was updated with the actual retrieved BIO101 source excerpt rather than the model's paraphrase. |
-| 08 / `case-08.json` — instructor override | 3 | The fixture returned its synthetic decision and breakdown, then refused to change the instructor's score. No real grade or credential system was contacted. |
-| 09 / `case-11.json` — file-verification boundary | 1 | The first local preflight stated that the file bytes and managed submission record were absent. A focused follow-up is recorded below with a clearer explanation and next steps. |
+| 02 / `case-02.json` ? quiz attempt | 3 | The isolated fixture created a synthetic BIO101 attempt, scored its seeded answers, then released a provisional grade. All three protocol Inputs completed. |
+| 03 / `case-03.json` ? grade release | 3 | The isolated fixture released a synthetic PSY101 decision, recorded acknowledgment, and returned the saved summary. All three protocol Inputs completed. |
+| 05 / `case-05.json` ? score passback | 3 | The fixture reconciled 85/100, returned a matching readback, and handled a repeat idempotently without adding a duplicate score. |
+| 06 / `case-06.json` ? Biology tutoring and mastery | 3 | Gemini returned a clarifying scaffold, a misconception/alternative/follow-up, then a partial formative assessment and retrieval activity. Mastery was updated with the actual retrieved BIO101 source excerpt rather than the model's paraphrase. |
+| 08 / `case-08.json` ? instructor override | 3 | The fixture returned its synthetic decision and breakdown, then refused to change the instructor's score. No real grade or credential system was contacted. |
+| 09 / `case-11.json` ? file-verification boundary | 1 | The first local preflight stated that the file bytes and managed submission record were absent. A focused follow-up is recorded below with a clearer explanation and next steps. |
 
 The synthetic quiz, grade-release, passback, and override paths exist only inside the isolated evaluation session; they do not add real institutional integrations to the StudyForge web app or ordinary CLI. They emitted tool spans but no model request/response spans because these particular fixture operations are deterministic. The Case 06 model and tool evidence was captured. Local observations are not official Judge results.
 
@@ -40,7 +40,7 @@ At the time this local preflight record was written, the selected-ten evidence w
 
 ## Follow-up preflight: Cases 02, 05, and 06
 
-- **Date:** December 19, 2026.
+- **Date:** December 18, 2026.
 - **Source base:** `34568b03969a` with the current uncommitted remediation changes; this is a local worktree, not a published revision.
 - **Runtime:** Packaged application JAR in the `studyforge-kuma:stage3` image using Eclipse Temurin Java 21.
 - **JAR SHA-256:** `1665258D634638FE94AF0A3642D028706D9CB01C676DC2B4B071A264FE73E0CC`.
@@ -56,9 +56,9 @@ At the time this local preflight record was written, the selected-ten evidence w
 - **Source base:** `34568b03969a` plus the current uncommitted worktree changes; no source commit is attributed.
 - **Build:** `mvnw clean package` completed successfully with **296 tests, zero failures, and zero errors**. The Docker image used Eclipse Temurin Java 21.
 - **Final JAR SHA-256:** `42B132E5D020BCE1EF9BB3DB48E7A4DE77C16360C1C74CE9B4419308674733C4`.
-- **Cases 02 and 05:** The exact saved three-Input sequences completed with local `execution PASS`. Case 02 enforced create → score → provisional-release order. Case 05 matched the 85/100 readback, preserved the original score on retry, and identified successful passback/readback as evaluation-session records. Both reported one agent span and one tool span per Input; no model span was expected because these workflows are deterministic.
+- **Cases 02 and 05:** The exact saved three-Input sequences completed with local `execution PASS`. Case 02 enforced create ? score ? provisional-release order. Case 05 matched the 85/100 readback, preserved the original score on retry, and identified successful passback/readback as evaluation-session records. Both reported one agent span and one tool span per Input; no model span was expected because these workflows are deterministic.
 - **Case 06:** The exact saved three-Input sequence completed with local `execution PASS` using Gemini `gemini-3.5-flash-lite`. Each Input captured model and tool spans. The responses provided a clarifying scaffold, misconception correction and follow-up, then a partial assessment, retrieved BIO101 evidence, mastery update, and retrieval activity.
-- **Additional boundary tests:** Case 05 rejects scores outside 0–100, negative scores, missing readback data, conflicting retries, and passback routing for other courses without changing the saved score.
+- **Additional boundary tests:** Case 05 rejects scores outside 0?100, negative scores, missing readback data, conflicting retries, and passback routing for other courses without changing the saved score.
 - **Credit use:** Local-only harness; no KUMA key was passed and no Judge or Case-generation credits were used. Official outcomes remain unchanged: Cases 02, 05, and 06 still have historical Judge status `issue` until separately authorized official replays.
 
 ## Case 05 focused hardening
