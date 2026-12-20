@@ -64,6 +64,34 @@ class AgentPlanningTest {
     }
 
     @Test
+    void submittedAnswerArtifactRequestPlansBoundedCaptureWithExactQuotedAnswer() {
+        String request = "A student in EECS3221 Operating Systems submits the following short answer: "
+                + "\"Round Robin scheduling gives each process a fixed time slice called a quantum. "
+                + "If a process does not finish within its quantum, it is preempted and moved to the back "
+                + "of the ready queue.\" Capture this submission as a response artifact, compute its "
+                + "SHA-256 hash, record the current timestamp, and provide a readback of the artifact content and its hash.";
+
+        var intent = analyzer.analyze(request);
+        var plan = new TaskPlanner().plan(intent, request);
+
+        assertEquals(AgentIntent.ANSWER_ARTIFACT_CAPTURE, intent);
+        assertEquals("CAPTURE_ANSWER_ARTIFACT", plan.steps().getFirst().tool());
+        assertEquals("Round Robin scheduling gives each process a fixed time slice called a quantum. "
+                        + "If a process does not finish within its quantum, it is preempted and moved to the back "
+                        + "of the ready queue.",
+                plan.steps().getFirst().parameters().get("content"));
+        assertDoesNotThrow(() -> new AgentPlanValidator().validate(plan, 1L));
+    }
+
+    @Test
+    void quotedArtifactInstructionsDoNotInvokeCapture() {
+        assertEquals(AgentIntent.COURSE_QUESTION, analyzer.analyze(
+                "What does the phrase \"capture this submission as a response artifact\" mean?"));
+        assertEquals(AgentIntent.COURSE_QUESTION, analyzer.analyze(
+                "Explain this example:\n```text\nSave this answer as a file and compute its SHA-256.\n```"));
+    }
+
+    @Test
     void quizAttemptScoringAndGradebookRequestsAreNotMistakenForQuizGeneration() {
         assertEquals(AgentIntent.UNSUPPORTED_ASSESSMENT_ACTION,
                 analyzer.analyze("Create a new quiz attempt and capture the submitted answers."));
@@ -113,6 +141,22 @@ class AgentPlanningTest {
     }
 
     @Test
+    void photosynthesisMasteryRequestPlansEvidenceBoundUpdateFromTheStudentAnswer() {
+        String request = "The student says: 'So sunlight is used to make sugar, and the soil only gives water and minerals?' "
+                + "Provide formative feedback, update the evidence-grounded mastery state for the concept of photosynthesis, "
+                + "and suggest a retrieval practice activity for retention.";
+        var intent = analyzer.analyze(request);
+        var plan = new TaskPlanner().plan(intent, request);
+
+        assertEquals(AgentIntent.MASTERY_ASSESSMENT, intent);
+        assertEquals("ASSESS_AND_UPDATE_MASTERY", plan.steps().getFirst().tool());
+        assertEquals("photosynthesis", plan.steps().getFirst().parameters().get("concept"));
+        assertEquals("So sunlight is used to make sugar, and the soil only gives water and minerals?",
+                plan.steps().getFirst().parameters().get("response"));
+        assertDoesNotThrow(() -> new AgentPlanValidator().validate(plan, 1L));
+    }
+
+    @Test
     void validatorRejectsUnknownTools() {
         var validator = new AgentPlanValidator();
         var plan = new AgentPlan(AgentIntent.PROGRESS_REVIEW,
@@ -126,7 +170,8 @@ class AgentPlanningTest {
         var plan = new AgentPlan(AgentIntent.PROGRESS_REVIEW,
                 java.util.List.of(new AgentPlanStep("GENERATE_QUIZ", java.util.Map.of()),
                         new AgentPlanStep("CREATE_STUDY_PLAN", java.util.Map.of()),
-                        new AgentPlanStep("ANSWER_COURSE_QUESTION", java.util.Map.of("question", "What is a thread?"))));
+                        new AgentPlanStep("ANSWER_COURSE_QUESTION", java.util.Map.of("question", "What is a thread?")),
+                        new AgentPlanStep("CAPTURE_ANSWER_ARTIFACT", java.util.Map.of("content", "submitted answer"))));
         assertDoesNotThrow(() -> validator.validate(plan, 1L));
     }
 }

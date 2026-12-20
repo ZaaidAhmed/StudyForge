@@ -8,5 +8,6 @@ import java.util.Optional;
 
 public interface CourseDocumentRepository extends JpaRepository<CourseDocument, Long> {
     List<CourseDocument> findByCourseIdOrderByUploadedAtDesc(Long courseId);
+    Optional<CourseDocument> findByIdAndCourseId(Long id, Long courseId);
     Optional<CourseDocument> findByCourseIdAndSha256Hash(Long courseId, String sha256Hash);
 }

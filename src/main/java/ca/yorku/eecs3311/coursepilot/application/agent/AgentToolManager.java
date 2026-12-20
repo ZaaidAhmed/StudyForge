@@ -5,6 +5,7 @@ import ca.yorku.eecs3311.coursepilot.application.dto.ProgressSummary;
 import ca.yorku.eecs3311.coursepilot.application.dto.StudyPlanResponse;
 import ca.yorku.eecs3311.coursepilot.application.service.*;
 import ca.yorku.eecs3311.coursepilot.evaluation.EvaluationTelemetry;
+import ca.yorku.eecs3311.coursepilot.infrastructure.artifact.AnswerArtifactStorageService;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,12 +32,15 @@ public class AgentToolManager {
     private final QuizGenerationService quizzes;
     private final SummarizationService summaries;
     private final StudyPlanService studyPlans;
+    private final AnswerArtifactStorageService answerArtifacts;
+    private final ConceptMasteryService conceptMastery;
 
     public AgentToolManager(ProgressService progress, LearningHistoryService history,
                             RecommendationService recommendation, CourseMaterialService materials,
                             CourseSearchService search, GroundedQuestionService groundedQuestions, FlashcardGenerationService flashcards,
                             QuizGenerationService quizzes, SummarizationService summaries,
-                            StudyPlanService studyPlans) {
+                            StudyPlanService studyPlans, AnswerArtifactStorageService answerArtifacts,
+                            ConceptMasteryService conceptMastery) {
         this.progress = progress;
         this.history = history;
         this.recommendation = recommendation;
@@ -47,6 +51,8 @@ public class AgentToolManager {
         this.quizzes = quizzes;
         this.summaries = summaries;
         this.studyPlans = studyPlans;
+        this.answerArtifacts = answerArtifacts;
+        this.conceptMastery = conceptMastery;
     }
 
     public AgentTool.ToolResult execute(AgentPlanStep step, Long courseId) {
@@ -133,11 +139,31 @@ public class AgentToolManager {
                     yield "Created a 60-minute weak-topic study plan with " + plan.items().size()
                             + " sessions. Open Insights / Study Plan to review the schedule.";
                 }
+                case "CAPTURE_ANSWER_ARTIFACT" -> {
+                    var artifact = answerArtifacts.capture(courseId, step.parameters().get("content"));
+                    yield "Saved and verified answer artifact " + artifact.filename() + ".\n"
+                            + "Timestamp (UTC): " + artifact.createdAt() + "\n"
+                            + "SHA-256: " + artifact.sha256() + "\n"
+                            + "Verified readback:\n" + artifact.content();
+                }
+                case "ASSESS_AND_UPDATE_MASTERY" -> {
+                    var result = conceptMastery.assessAndUpdate(courseId,
+                            step.parameters().getOrDefault("concept", ""),
+                            step.parameters().getOrDefault("response", ""));
+                    String location = result.pageStart() == null ? result.sourceDocument()
+                            : result.sourceDocument() + ", p. " + result.pageStart();
+                    yield "Evidence-grounded assessment for " + result.concept() + ": " + result.assessment().toLowerCase(Locale.ROOT)
+                            + " (" + result.score() + "%; " + result.status().toLowerCase(Locale.ROOT) + ").\n"
+                            + result.feedback() + "\nMastery updated from the learner response and validated course evidence.\n"
+                            + "Evidence: " + result.evidenceSummary() + " (" + location + ").\n"
+                            + "Retrieval practice: " + result.nextActivity();
+                }
                 default -> throw new IllegalArgumentException("That study action is not available yet.");
             };
             return new AgentTool.ToolResult(step.tool(), true, output.isBlank() ? "No matching course information was found." : output);
         } catch (RuntimeException exception) {
-            String userMessage = exception instanceof InsightGenerationException || exception instanceof IllegalArgumentException
+            String userMessage = exception instanceof InsightGenerationException
+                    || exception instanceof GroundedQuestionException || exception instanceof IllegalArgumentException
                     ? Objects.toString(exception.getMessage(), "The request could not be completed.")
                     : "The study service is temporarily unavailable. Please try again or check AI status.";
             log.warn("Assistant task failed: tool={}, exception={}", step.tool(), exception.getClass().getSimpleName());
@@ -149,7 +175,12 @@ public class AgentToolManager {
         String mastery = summary.hasActivity()
                 ? String.format(Locale.ROOT, "%.0f%%  |  %s", summary.overallScore(), summary.overallStatus().toLowerCase(Locale.ROOT))
                 : "Not started";
-        return "Course mastery: " + mastery + "\nLearning activities recorded: " + summary.activityCount();
+        String trackedTopics = summary.topics().stream().limit(8)
+                .map(topic -> "-  " + readableName(topic.topic()) + ": " + Math.round(topic.score()) + "%  |  "
+                        + topic.status().toLowerCase(Locale.ROOT))
+                .collect(Collectors.joining("\n"));
+        return "Course mastery: " + mastery + "\nLearning activities recorded: " + summary.activityCount()
+                + (trackedTopics.isBlank() ? "" : "\nTracked topics\n" + trackedTopics);
     }
 
     private String formatWeakTopics(ProgressSummary summary) {

@@ -5,9 +5,12 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 @Component
 public class TaskPlanner {
+    private static final Pattern STUDENT_RESPONSE = Pattern.compile("(?is)student\\s+(?:says|responds)\\s*:\\s*['\"](.*?)['\"]");
+    private static final Pattern MASTERY_CONCEPT = Pattern.compile("(?is)concept\\s+of\\s+([a-z0-9][a-z0-9 -]{0,100})");
     public AgentPlan plan(AgentIntent intent) { return plan(intent, ""); }
 
     public AgentPlan plan(AgentIntent intent, String request) {
@@ -40,9 +43,29 @@ public class TaskPlanner {
                         Map.of("count", count, "request", Objects.toString(request, "")))));
             }
             case STUDY_PLAN_CREATION -> new AgentPlan(intent, List.of(new AgentPlanStep("CREATE_STUDY_PLAN", Map.of())));
+            case ANSWER_ARTIFACT_CAPTURE -> new AgentPlan(intent, List.of(new AgentPlanStep(
+                    "CAPTURE_ANSWER_ARTIFACT", Map.of("content", extractSubmittedAnswer(request)))));
+            case MASTERY_ASSESSMENT -> new AgentPlan(intent, List.of(new AgentPlanStep(
+                    "ASSESS_AND_UPDATE_MASTERY", Map.of("concept", extractMasteryConcept(request),
+                    "response", extractStudentResponse(request)))));
             case PROGRESS_REVIEW -> new AgentPlan(intent, List.of(new AgentPlanStep("GET_PROGRESS", Map.of())));
             case UNSUPPORTED_ASSESSMENT_ACTION, UNSUPPORTED_RECORDS_WORKFLOW,
                     UNSUPPORTED_CREDENTIAL_ACTION, UNSUPPORTED_REQUEST -> new AgentPlan(intent, List.of());
         };
+    }
+
+    private String extractSubmittedAnswer(String request) {
+        return SubmittedAnswerExtractor.extract(request);
+    }
+
+    private String extractMasteryConcept(String request) {
+        var matcher = MASTERY_CONCEPT.matcher(Objects.toString(request, ""));
+        if (!matcher.find()) return "course concept";
+        return matcher.group(1).replaceAll("(?is)\\s+(?:and|then)\\s+.*$", "").replaceAll("[?.!]+$", "").trim();
+    }
+
+    private String extractStudentResponse(String request) {
+        var matcher = STUDENT_RESPONSE.matcher(Objects.toString(request, ""));
+        return matcher.find() ? matcher.group(1).trim() : Objects.toString(request, "").trim();
     }
 }

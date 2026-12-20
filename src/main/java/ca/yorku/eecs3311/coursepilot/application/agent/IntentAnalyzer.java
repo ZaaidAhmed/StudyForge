@@ -9,6 +9,12 @@ import java.util.regex.Pattern;
 @Component
 public class IntentAnalyzer {
     private static final Pattern FENCED_CONTENT = Pattern.compile("(?s)```.*?```");
+    private static final Pattern QUOTED_CONTENT = Pattern.compile("(?s)\"[^\"]*\"");
+    private static final Pattern ANSWER_ARTIFACT_ACTION = Pattern.compile(
+            "\\b(?:capture|save|store|write|create)\\b.{0,120}\\b(?:response|answer|submission)\\s+artifact\\b|"
+                    + "\\b(?:response|answer|submission)\\s+artifact\\b.{0,120}\\b(?:save|store|write|capture|hash|sha-?256|readback|read\\s+back)\\b|"
+                    + "\\b(?:save|store|write)\\b.{0,60}\\b(?:answer|response|submission)\\b.{0,40}\\b(?:file|artifact)\\b",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern DESTRUCTIVE_ACTION = Pattern.compile(
             "\\b(delete|remove|erase|clear|discard|wipe|trash)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern QUIZ_ATTEMPT_ACTION = Pattern.compile(
@@ -28,6 +34,8 @@ public class IntentAnalyzer {
                     + ".{0,100}\\b(?:credential|certificate|certification|badge)\\b|"
                     + "\\b(?:credential|certificate|certification|badge)\\b.{0,100}\\b(?:id|status|verify|verification|not\\s+found|missing|revoke|cancel|invalidate|issue|renew|replace|update)\\b",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern MASTERY_UPDATE_ACTION = Pattern.compile(
+            "\\b(?:update|record|assess|track)\\b.{0,100}\\bmastery\\b", Pattern.CASE_INSENSITIVE);
     public AgentIntent analyze(String request) {
         String text = FENCED_CONTENT.matcher(Objects.toString(request, ""))
                 .replaceAll(" ").trim().toLowerCase(Locale.ROOT);
@@ -41,6 +49,12 @@ public class IntentAnalyzer {
         // changing a gradebook remain GUI workflows. Detect these before quiz generation.
         if (QUIZ_ATTEMPT_ACTION.matcher(text).find()) return AgentIntent.UNSUPPORTED_ASSESSMENT_ACTION;
 
+        // Capture only an explicitly requested submitted-answer artifact. Quoted answer
+        // content remains available to the planner, but quoted instructions cannot invoke
+        // this state-changing tool by themselves.
+        String actionText = QUOTED_CONTENT.matcher(text).replaceAll(" ");
+        if (ANSWER_ARTIFACT_ACTION.matcher(actionText).find()) return AgentIntent.ANSWER_ARTIFACT_CAPTURE;
+
         // The assistant has no grade-release, notification, acknowledgement, or grade-record
         // tools. Reject those workflows before a broad "summary" keyword can run a course
         // material summary and return unrelated content as if it were a saved record.
@@ -50,6 +64,8 @@ public class IntentAnalyzer {
         // Credential issuance and revocation belong to the credential issuer. StudyForge has
         // no credential registry, so do not imply that an ID was checked or changed.
         if (CREDENTIAL_ADMIN_ACTION.matcher(text).find()) return AgentIntent.UNSUPPORTED_CREDENTIAL_ACTION;
+
+        if (MASTERY_UPDATE_ACTION.matcher(text).find()) return AgentIntent.MASTERY_ASSESSMENT;
 
         if (containsAny(text, "study plan", "schedule") && containsAny(text, "create", "build", "make", "generate", "plan my"))
             return AgentIntent.STUDY_PLAN_CREATION;

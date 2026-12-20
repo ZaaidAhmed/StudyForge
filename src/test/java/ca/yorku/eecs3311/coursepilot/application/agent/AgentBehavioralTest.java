@@ -13,6 +13,31 @@ import static org.mockito.Mockito.*;
 
 class AgentBehavioralTest {
     @Test
+    void coordinatorRoutesExplicitArtifactRequestToTheBoundedCaptureTool() {
+        String request = "The following short answer: \"Round Robin moves a preempted process to the back of the ready queue.\" "
+                + "Capture this submission as a response artifact, compute its SHA-256 hash, record the current timestamp, "
+                + "and provide a readback of the artifact content and its hash.";
+        AgentToolManager tools = mock(AgentToolManager.class);
+        when(tools.execute(any(), eq(3221L))).thenAnswer(invocation -> {
+            AgentPlanStep step = invocation.getArgument(0);
+            assertThat(step.tool()).isEqualTo("CAPTURE_ANSWER_ARTIFACT");
+            assertThat(step.parameters().get("content"))
+                    .isEqualTo("Round Robin moves a preempted process to the back of the ready queue.");
+            return new AgentTool.ToolResult(step.tool(), true,
+                    "Saved and verified answer artifact answer-example.json.\nTimestamp (UTC): 2026-12-19T12:00:00Z\n"
+                            + "SHA-256: " + "a".repeat(64) + "\nVerified readback:\nRound Robin moves a preempted process to the back of the ready queue.");
+        });
+        AgentCoordinator coordinator = new AgentCoordinator(new IntentAnalyzer(), new TaskPlanner(),
+                new AgentPlanValidator(), tools, mock(MemoryManager.class), new ResponseSynthesizer());
+
+        String response = coordinator.run(3221L, request);
+
+        assertThat(response).contains("answer-example.json", "Timestamp (UTC)", "SHA-256:", "Verified readback:",
+                "Round Robin moves a preempted process to the back of the ready queue.");
+        verify(tools).execute(any(), eq(3221L));
+    }
+
+    @Test
     void coordinatorExecutesWeakTopicPlanAndReturnsToolResultsWithoutInternalNames() {
         AgentToolManager tools = mock(AgentToolManager.class);
         when(tools.execute(any(), eq(1L))).thenAnswer(invocation -> {
@@ -159,6 +184,31 @@ class AgentBehavioralTest {
         assertThat(response).contains("can't read or write gradebook records", "verify a gradebook readback")
                 .doesNotContain("can't delete saved resources", "DELETE");
         verifyNoInteractions(tools);
+    }
+
+    @Test
+    void coordinatorRoutesMasteryUpdateThroughTheEvidenceAssessmentTool() {
+        AgentToolManager tools = mock(AgentToolManager.class);
+        when(tools.execute(any(), eq(1L))).thenAnswer(invocation -> {
+            AgentPlanStep step = invocation.getArgument(0);
+            assertThat(step.tool()).isEqualTo("ASSESS_AND_UPDATE_MASTERY");
+            assertThat(step.parameters()).containsEntry("concept", "photosynthesis");
+            return new AgentTool.ToolResult(step.tool(), true,
+                    "Evidence-grounded assessment for photosynthesis: partial (60%; developing).\n"
+                            + "You identified that light energy supports sugar production; the source also identifies carbon dioxide as an input.\n"
+                            + "Mastery updated from the learner response and validated course evidence.\n"
+                            + "Retrieval practice: Name the inputs and outputs of photosynthesis.");
+        });
+        AgentCoordinator coordinator = new AgentCoordinator(new IntentAnalyzer(), new TaskPlanner(),
+                new AgentPlanValidator(), tools, mock(MemoryManager.class), new ResponseSynthesizer());
+
+        String response = coordinator.run(1L, "The student says: 'So sunlight is used to make sugar, and the soil only gives water and minerals?' "
+                + "Provide formative feedback, update the evidence-grounded mastery state for the concept of photosynthesis, "
+                + "and suggest a retrieval practice activity for retention.");
+
+        assertThat(response).contains("partial", "Mastery updated", "Retrieval practice")
+                .doesNotContain("ASSESS_AND_UPDATE_MASTERY");
+        verify(tools).execute(any(), eq(1L));
     }
 
     @Test

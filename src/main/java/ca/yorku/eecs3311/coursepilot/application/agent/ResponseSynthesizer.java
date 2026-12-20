@@ -36,7 +36,8 @@ public class ResponseSynthesizer {
                     "Here is a suggested next step based on your course activity.\n\n" + details, memory);
             case COURSE_SEARCH, COURSE_QUESTION -> details;
             case SUMMARY_GENERATION -> details;
-            case FLASHCARD_GENERATION, QUIZ_GENERATION, STUDY_PLAN_CREATION -> details;
+            case FLASHCARD_GENERATION, QUIZ_GENERATION, STUDY_PLAN_CREATION,
+                    ANSWER_ARTIFACT_CAPTURE, MASTERY_ASSESSMENT -> details;
             case UNSUPPORTED_ASSESSMENT_ACTION, UNSUPPORTED_RECORDS_WORKFLOW,
                     UNSUPPORTED_CREDENTIAL_ACTION, UNSUPPORTED_REQUEST -> details;
         };

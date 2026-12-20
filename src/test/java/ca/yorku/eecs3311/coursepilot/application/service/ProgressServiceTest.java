@@ -12,7 +12,8 @@ class ProgressServiceTest {
     private final CourseService courses = mock(CourseService.class);
     private final FlashcardReviewRepository reviews = mock(FlashcardReviewRepository.class);
     private final QuizAttemptRepository attempts = mock(QuizAttemptRepository.class);
-    private final ProgressService service = new ProgressService(courses, reviews, attempts);
+    private final ProgressService service = new ProgressService(courses, reviews, attempts,
+            mock(ca.yorku.eecs3311.coursepilot.domain.repository.ConceptMasteryRepository.class));
 
     @Test
     void calculatesEmptyProgressWithoutInventingActivity() {

@@ -8,7 +8,8 @@ import java.util.Set;
 public class AgentPlanValidator {
     private static final Set<String> ALLOWED = Set.of("COURSE_SEARCH", "ANSWER_COURSE_QUESTION", "GET_PROGRESS",
             "GET_WEAK_TOPICS", "GET_STUDY_PLAN", "GET_HISTORY", "GET_RECOMMENDATION", "GENERATE_SUMMARY",
-            "GENERATE_FLASHCARDS", "GENERATE_QUIZ", "CREATE_STUDY_PLAN");
+            "GENERATE_FLASHCARDS", "GENERATE_QUIZ", "CREATE_STUDY_PLAN", "CAPTURE_ANSWER_ARTIFACT",
+            "ASSESS_AND_UPDATE_MASTERY");
 
     public void validate(AgentPlan plan, Long courseId) {
         if (courseId == null) throw new IllegalArgumentException("A course is required for agent assistance.");

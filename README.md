@@ -210,7 +210,7 @@ java -Dspring.main.web-application-type=none \
   agent --course EECS3221 --request "Help me study what I am weakest at."
 ```
 
-The agent accepts a course code and a request as CLI options; it does not currently read task files or standard input. See `sf agent --help` for the supported options.
+The agent accepts a course code and a request as CLI options; it does not currently read task files or standard input. Its supported actions include a bounded answer-artifact capture: when explicitly requested with a quoted answer, the assistant writes a generated JSON artifact under the selected course's managed `data/answer-artifacts/` directory, records the UTC timestamp and SHA-256, and verifies the saved content by reading that artifact back. It does not accept a destination path or read, overwrite, or delete arbitrary files. See `sf agent --help` for the supported options.
 
 ## Choose a local or hosted AI provider
 
@@ -358,7 +358,7 @@ Remove-Item Env:COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY
 
 On macOS/Linux, run `COURSEPILOT_EVAL_ALLOW_NO_TELEMETRY=true java -jar target/studyforge-ai-0.1.0-SNAPSHOT.jar --eval-session < kuma/course-demo/examples/sample-input.jsonl`. Configure a reachable Ollama or Gemini provider before asking an AI-backed question. The dedicated `agent --course ... --request ...` command remains a separate one-request CLI workflow.
 
-Official KUMA runs require a course-issued key, available KUMA credits, and a reachable model provider. The current project profile selects Strategy Group `CAND-016`, version `1`; confirm it against the live catalog before a future run. Local preflight is not an official KUMA result. The completed evaluation contains ten distinct report-ready Cases, each with three Inputs. The report records one Judge pass and nine Judge issues, analyzes the scope mismatch and identified defects, and separates a saved-Case retest from the ten original Cases. The original local artifacts do not contain per-run source/JAR fingerprints; new evaluation records include them when the source commit is supplied.
+Official KUMA runs require a course-issued key, available KUMA credits, and a reachable model provider. The current project profile selects Strategy Group `CAND-016`, version `1`; confirm it against the live catalog before a future run. Local preflight is not an official KUMA result. The historical evaluation contains ten distinct report-ready Cases, each with three Inputs: one Judge pass and nine Judge issues. Preserve those records unchanged. The current target set retains the existing pass and calls for nine new course-scoped Cases based on the EECS3221 Operating Systems and EECS3311 Software Design slide excerpts; those targets are pending official generation and judging. See the [KUMA evaluation guide](kuma/course-demo/README.md) for the approval and Case-review gates. The original local artifacts do not contain per-run source/JAR fingerprints; new evaluation records include them when the source commit is supplied.
 
 ### Common startup issues
 

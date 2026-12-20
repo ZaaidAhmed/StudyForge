@@ -45,6 +45,246 @@ class GroundedQuestionServiceTest {
     }
 
     @Test
+    void retriesGroundedTutoringWhenTheModelOmitsRequestedInteractionSteps() {
+        String scaffoldPrompt = "Ask the student one clarifying question and provide a scaffolded explanation "
+                + "without directly stating the answer about why plants need sunlight.";
+        String followUpPrompt = "The student responds: 'I remember that plants need water and minerals from the soil, "
+                + "but I don't see how sunlight makes food.' Based on this response, identify the candidate misconception "
+                + "about photosynthesis, state an alternative correct idea, and ask a follow-up question to check understanding.";
+        SearchResult biology = result(10L, 100L, "biology.txt", 0, 1, 1,
+                "Plants use sunlight during photosynthesis, which occurs mainly in chloroplasts.");
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(biology));
+        when(llmClient.generate(any())).thenReturn(
+                new LlmResponse("{\"answer\":\"What do you think sunlight does?\",\"keyConcepts\":[\"photosynthesis\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4),
+                new LlmResponse("{\"answer\":\"Clarifying question: What do you think plants use light for? Scaffold: Consider the process that occurs in chloroplasts.\",\"keyConcepts\":[\"photosynthesis\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4),
+                new LlmResponse("{\"answer\":\"The learner thinks sunlight directly makes food.\",\"keyConcepts\":[\"photosynthesis\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4),
+                new LlmResponse("{\"answer\":\"Misconception: sunlight is food. Alternative: sunlight supplies energy during photosynthesis. Follow-up question: What role does light play?\",\"keyConcepts\":[\"photosynthesis\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4));
+
+        var scaffolded = service.ask(1L, scaffoldPrompt);
+        var diagnosed = service.ask(1L, followUpPrompt);
+
+        assertThat(scaffolded.grounded()).isTrue();
+        assertThat(scaffolded.answer()).contains("Clarifying question:", "Scaffold:").doesNotContain("plants make their own food");
+        assertThat(diagnosed.grounded()).isTrue();
+        assertThat(diagnosed.answer()).contains("Misconception:", "Alternative:", "Follow-up question:");
+        verify(llmClient, times(4)).generate(any());
+    }
+
+    @Test
+    void originalBiologyRemediationCaseAnswersAllThreeSavedInputsFromTheRetrievedSource() {
+        String scaffoldPrompt = "You are a course-scoped study assistant for a biology course. A student says: "
+                + "'I think plants get their food from the soil, so sunlight is just for warmth.' Ask the student one "
+                + "clarifying question to understand their prior knowledge and goal, and then provide a brief scaffolded "
+                + "explanation that addresses the misconception without directly stating the answer.";
+        String followUpPrompt = "The student responds: 'I remember that plants need water and minerals from the soil, "
+                + "but I don't see how sunlight makes food.' Based on this response, identify the candidate misconception, "
+                + "state an alternative correct idea, and ask a follow-up question to check understanding.";
+        String masteryPrompt = "The student says: 'So sunlight is used to make sugar, and the soil only gives water "
+                + "and minerals?' Provide formative feedback on this response, update the evidence-grounded mastery state for "
+                + "the concept of photosynthesis, and suggest a retrieval practice activity for retention.";
+        String excerpt = "Photosynthesis converts light energy into chemical energy stored in carbohydrate. "
+                + "Soil supplies water and mineral nutrients; carbon for carbohydrate comes from carbon dioxide in the air. "
+                + "Light supplies energy for the reactions.";
+        var matchedTerms = new QueryNormalizer().normalize(scaffoldPrompt + " " + followUpPrompt + " " + masteryPrompt).terms();
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "BIO101-Photosynthesis.pdf", 0, 1, 1, excerpt, matchedTerms)));
+        when(llmClient.generate(any())).thenReturn(
+                new LlmResponse("{\"answer\":\"Clarifying question: What do you think plants obtain from soil? "
+                        + "Scaffold: Consider separately where the plant obtains water and minerals and what sunlight contributes.\","
+                        + "\"keyConcepts\":[\"photosynthesis\",\"soil nutrients\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4),
+                new LlmResponse("{\"answer\":\"Misconception: soil provides the plant's carbohydrate food. "
+                        + "Alternative: soil supplies water and minerals, while carbon for carbohydrate comes from carbon dioxide. "
+                        + "Follow-up question: Where does the carbon in carbohydrate come from?\","
+                        + "\"keyConcepts\":[\"photosynthesis\",\"carbon dioxide\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4),
+                new LlmResponse("{\"assessment\":\"PARTIAL\",\"feedback\":\"You correctly identify light, water, and minerals. "
+                        + "Add that carbon for carbohydrate comes from carbon dioxide in the air.\","
+                        + "\"nextActivity\":\"Without notes, write from memory where plants obtain water, minerals, carbon, and light energy.\","
+                        + "\"evidenceSummary\":\"" + excerpt + "\",\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4));
+
+        var scaffold = service.ask(1L, scaffoldPrompt);
+        var diagnosis = service.ask(1L, followUpPrompt);
+        var assessment = service.assessConcept(1L, "Photosynthesis",
+                "So sunlight is used to make sugar, and the soil only gives water and minerals?");
+
+        assertThat(scaffold.grounded()).isTrue();
+        assertThat(scaffold.answer()).contains("Clarifying question:", "Scaffold:")
+                .doesNotContain("plants make their own food");
+        assertThat(scaffold.sources()).extracting("sourceId").containsExactly("S1");
+        assertThat(diagnosis.grounded()).isTrue();
+        assertThat(diagnosis.answer()).contains("Misconception:", "Alternative:", "Follow-up question:");
+        assertThat(diagnosis.sources()).extracting("sourceId").containsExactly("S1");
+        assertThat(assessment.assessment()).isEqualTo("PARTIAL");
+        assertThat(assessment.feedback()).contains("carbon dioxide in the air");
+        assertThat(assessment.nextActivity()).contains("Without notes", "from memory");
+        assertThat(assessment.evidenceSummary()).isEqualTo(excerpt);
+        assertThat(assessment.sources()).extracting("sourceId").containsExactly("S1");
+        verify(llmClient, times(3)).generate(any());
+    }
+
+    @Test
+    void unavailableProviderDoesNotProduceAConceptAssessment() {
+        String excerpt = "Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.";
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1, excerpt)));
+        when(llmClient.checkAvailability()).thenReturn(
+                new LlmAvailability(LlmAvailabilityStatus.UNAVAILABLE, "gemini", "test", "unavailable"));
+
+        assertThatThrownBy(() -> service.assessConcept(1L, "Photosynthesis", "The learner's explanation"))
+                .isInstanceOf(GroundedQuestionException.class)
+                .hasMessageContaining("AI assessment is currently unavailable")
+                .hasMessageContaining("mastery was not changed");
+        verify(llmClient, never()).generate(any());
+    }
+
+    @Test
+    void retriesMalformedMasteryAssessmentJsonBeforeLeavingMasteryUnchanged() {
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1,
+                "Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.")));
+        when(llmClient.generate(any())).thenReturn(
+                new LlmResponse("The learner is partly correct.", "test", 4),
+                new LlmResponse("{\"assessment\":\"PARTIAL\",\"feedback\":\"Good start; include carbon dioxide.\","
+                        + "\"nextActivity\":\"Recall the inputs and products.\","
+                        + "\"evidenceSummary\":\"Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.\","
+                        + "\"sourceIds\":[\"S1\"],\"insufficientContext\":false}", "test", 4));
+
+        var result = service.assessConcept(1L, "Photosynthesis", "Plants use sunlight to make sugar.");
+
+        assertThat(result.assessment()).isEqualTo("PARTIAL");
+        assertThat(result.sources()).extracting("sourceId").containsExactly("S1");
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void retriesMasteryFeedbackThatClaimsRelevantSourceEvidenceIsInsufficient() {
+        String source = "During photosynthesis, plants do not obtain carbohydrate food from soil. Soil supplies water and mineral nutrients; "
+                + "carbon comes from carbon dioxide in the air and light supplies energy.";
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1, source)));
+        String first = "{\"assessment\":\"PARTIAL\",\"feedback\":\"Your answer is mostly right, but the source snippets do not contain enough details to confirm the soil claim.\","
+                + "\"nextActivity\":\"Recall the inputs to photosynthesis.\",\"evidenceSummary\":\"" + source + "\","
+                + "\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        String corrected = "{\"assessment\":\"PARTIAL\",\"feedback\":\"You correctly distinguish soil nutrients from plant food. Add that carbon for carbohydrate comes from carbon dioxide in the air.\","
+                + "\"nextActivity\":\"Recall the sources of water, minerals, carbon, and light energy, then state their roles.\",\"evidenceSummary\":\"" + source + "\","
+                + "\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(first, "test", 4),
+                new LlmResponse(corrected, "test", 4));
+
+        var assessment = service.assessConcept(1L, "Photosynthesis",
+                "Sunlight makes sugar, and soil gives water and minerals.");
+
+        assertThat(assessment.assessment()).isEqualTo("PARTIAL");
+        assertThat(assessment.feedback()).contains("correctly distinguish", "carbon dioxide in the air")
+                .doesNotContain("source snippets do not contain enough");
+        assertThat(assessment.nextActivity()).contains("Recall the sources");
+        assertThat(assessment.evidenceSummary()).isEqualTo(source);
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void retriesMasteryFeedbackThatIncorrectlySaysTheRetrievedExcerptIsCutOff() {
+        String source = "During photosynthesis, soil supplies water and mineral nutrients; carbon for carbohydrate comes from carbon dioxide in the air. Light supplies energy.";
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1, source)));
+        String first = "{\"assessment\":\"PARTIAL\",\"feedback\":\"The provided text excerpt is cut off before mentioning all the specific requirements and mechanisms of photosynthesis.\","
+                + "\"nextActivity\":\"Review the process.\",\"evidenceSummary\":\"" + source + "\","
+                + "\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        String corrected = "{\"assessment\":\"PARTIAL\",\"feedback\":\"You correctly identify water and mineral nutrients from soil. Add that carbon comes from carbon dioxide in the air and light supplies energy.\","
+                + "\"nextActivity\":\"Recall where plants get water, minerals, carbon, and energy for photosynthesis.\","
+                + "\"evidenceSummary\":\"" + source + "\",\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(first, "test", 4),
+                new LlmResponse(corrected, "test", 4));
+
+        var assessment = service.assessConcept(1L, "Photosynthesis",
+                "Sunlight makes sugar, and soil gives water and minerals.");
+
+        assertThat(assessment.assessment()).isEqualTo("PARTIAL");
+        assertThat(assessment.feedback()).contains("carbon dioxide in the air", "light supplies energy")
+                .doesNotContain("text excerpt is cut off");
+        assertThat(assessment.nextActivity()).contains("Recall where plants get water");
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void retriesPassiveReviewSuggestionWithAnActiveRetrievalActivity() {
+        String source = "During photosynthesis, soil supplies water and mineral nutrients; carbon for carbohydrate comes from carbon dioxide in the air. Light supplies energy.";
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1, source)));
+        String passive = "{\"assessment\":\"PARTIAL\",\"feedback\":\"The learner correctly identifies light, water, and minerals. Add the carbon source.\","
+                + "\"nextActivity\":\"Review the carbon source requirements in photosynthesis and how carbon dioxide contributes to sugar formation.\","
+                + "\"evidenceSummary\":\"" + source + "\",\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        String active = "{\"assessment\":\"PARTIAL\",\"feedback\":\"The learner correctly identifies light, water, and minerals. Add that carbon for carbohydrate comes from carbon dioxide.\","
+                + "\"nextActivity\":\"Before checking the notes, write from memory how carbon dioxide, water, and light contribute to photosynthesis; then compare your answer with the source.\","
+                + "\"evidenceSummary\":\"" + source + "\",\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(passive, "test", 4),
+                new LlmResponse(active, "test", 4));
+
+        var assessment = service.assessConcept(1L, "Photosynthesis",
+                "Sunlight makes sugar, and soil gives water and minerals.");
+
+        assertThat(assessment.nextActivity()).contains("write from memory").doesNotContain("Review the carbon source");
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void acceptsDisplayedSourceLabelOnlyAfterMappingItToRetrievedSource() {
+        String source = "During photosynthesis, carbon for carbohydrate comes from carbon dioxide in the air.";
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1, source)));
+        String response = "{\"assessment\":\"PARTIAL\",\"feedback\":\"Carbon for carbohydrate comes from carbon dioxide, not soil.\","
+                + "\"nextActivity\":\"Write from memory how carbon dioxide contributes carbon to carbohydrate.\","
+                + "\"evidenceSummary\":\"BIO101 course study handout\",\"sourceIds\":[\"SOURCE S1\"],\"insufficientContext\":false}";
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(response, "test", 4));
+
+        var assessment = service.assessConcept(1L, "Photosynthesis",
+                "Sunlight makes sugar, and soil gives water and minerals.");
+
+        assertThat(assessment.sources()).extracting("sourceId").containsExactly("S1");
+        assertThat(assessment.evidenceSummary()).isEqualTo(source);
+        verify(llmClient).generate(any());
+    }
+
+    @Test
+    void retriesMasteryAssessmentThatCitesAnUnavailableSource() {
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1,
+                "Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.")));
+        String invalidSource = "{\"assessment\":\"PARTIAL\",\"feedback\":\"Good start.\","
+                + "\"nextActivity\":\"Recall the inputs.\",\"evidenceSummary\":\"The source supports the response.\","
+                + "\"sourceIds\":[\"S9\"],\"insufficientContext\":false}";
+        String validSource = invalidSource.replace("S9", "S1")
+                .replace("The source supports the response.",
+                        "Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.");
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(invalidSource, "test", 4),
+                new LlmResponse(validSource, "test", 4));
+
+        var result = service.assessConcept(1L, "Photosynthesis", "Plants use sunlight to make sugar.");
+
+        assertThat(result.assessment()).isEqualTo("PARTIAL");
+        assertThat(result.sources()).extracting("sourceId").containsExactly("S1");
+        verify(llmClient, times(2)).generate(any());
+    }
+
+    @Test
+    void usesTheExactRetrievedSourceInsteadOfAnUnverifiedModelEvidenceSummary() {
+        when(searchService.search(eq(1L), anyString(), eq(5))).thenReturn(List.of(result(10L, 100L,
+                "biology.txt", 0, 1, 1,
+                "Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.")));
+        String unsupported = "{\"assessment\":\"CORRECT\",\"feedback\":\"Correct.\","
+                + "\"nextActivity\":\"Without notes, recall the process.\",\"evidenceSummary\":\"The source proves the learner is correct.\","
+                + "\"sourceIds\":[\"S1\"],\"insufficientContext\":false}";
+        when(llmClient.generate(any())).thenReturn(new LlmResponse(unsupported.replace("CORRECT", "PARTIAL"), "test", 4));
+
+        var assessment = service.assessConcept(1L, "Photosynthesis", "Plants use sunlight to make sugar.");
+
+        assertThat(assessment.assessment()).isEqualTo("PARTIAL");
+        assertThat(assessment.evidenceSummary())
+                .isEqualTo("Photosynthesis uses light energy, carbon dioxide, and water to produce carbohydrate and oxygen.");
+        assertThat(assessment.sources()).extracting("sourceId").containsExactly("S1");
+        verify(llmClient).generate(any());
+    }
+
+    @Test
     void genericRetrievalOverlapDoesNotAuthorizeAnOffTopicAnswer() {
         String question = "The student asks: Can you explain photosynthesis in chloroplasts, light-dependent reactions, ATP and NADPH?";
         when(searchService.search(1L, question, 5)).thenReturn(List.of(result(10L, 100L,
@@ -90,7 +330,7 @@ class GroundedQuestionServiceTest {
         String question = "Explain process control.";
         when(searchService.search(1L, question, 5)).thenReturn(List.of(result(10L, 100L,
                 "Operating Systems.pdf", 0, null, null,
-                "Control policies manage process execution.", List.of("control"))));
+                "Control policies manage process execution.", List.of("control", "process"))));
         when(llmClient.generate(any())).thenReturn(new LlmResponse(
                 "{\"answer\":\"Light-dependent reactions produce ATP and NADPH.\",\"keyConcepts\":[\"thylakoid membrane\",\"ATP production\",\"NADPH\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}",
                 "test", 4));
@@ -170,6 +410,56 @@ class GroundedQuestionServiceTest {
         var request = org.mockito.ArgumentCaptor.forClass(ca.yorku.eecs3311.coursepilot.application.ai.LlmRequest.class);
         verify(llmClient).generate(request.capture());
         assertThat(request.getValue().userPrompt()).contains(question);
+    }
+
+    @Test
+    void removesEvidenceInstructionsFromRetrievalAndKeepsOnlyPassagesMatchingBothTopicTerms() {
+        String prompt = "Using only the EECS3221 Operating Systems lecture-slide excerpts, answer the following question: "
+                + "What is the difference between a process and a thread? Cite the specific slide or excerpt that supports your answer. "
+                + "If the excerpts do not contain enough information to answer, state that you cannot answer based on the provided materials.";
+        String retrieval = "What is the difference between a process and a thread?";
+        SearchResult relevant = result(1L, 10L, "Threads and Concurrency.pdf", 3, 4, 5,
+                "A process has resource ownership and scheduling/execution. A thread is the basic unit of CPU utilization. Threads in the same process share code, data, and OS resources, such as open files.",
+                List.of("process", "thread", "resource", "execution"));
+        SearchResult incidental = result(1L, 11L, "Threads and Concurrency.pdf", 20, 33, 33,
+                "A user thread must map to a kernel thread.", List.of("thread"));
+        when(searchService.search(1L, retrieval, 5)).thenReturn(List.of(relevant, incidental));
+        when(llmClient.generate(any()))
+                .thenReturn(new LlmResponse(
+                        "{\"answer\":\"A process is an instance of a program with its own memory space. A thread shares the process PCB.\","
+                                + "\"keyConcepts\":[\"process\",\"thread\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}",
+                        "test", 12))
+                .thenReturn(new LlmResponse(
+                        "{\"answer\":\"The slides describe a process by its resource ownership and scheduling/execution. A thread is a basic unit of CPU utilization, and threads in one process share code, data, and OS resources such as open files.\","
+                                + "\"keyConcepts\":[\"process resource ownership\",\"thread CPU utilization\"],\"sourceIds\":[\"S1\"],\"insufficientContext\":false}",
+                        "test", 18));
+
+        var answer = service.ask(1L, prompt);
+
+        assertThat(answer.grounded()).isTrue();
+        assertThat(answer.answer()).contains("resource ownership", "unit of CPU utilization")
+                .doesNotContain("instance of a program", "memory space", "PCB");
+        assertThat(answer.sources()).extracting("sourceId").containsExactly("S1");
+        var request = org.mockito.ArgumentCaptor.forClass(ca.yorku.eecs3311.coursepilot.application.ai.LlmRequest.class);
+        verify(llmClient, times(2)).generate(request.capture());
+        assertThat(request.getAllValues().getFirst().userPrompt()).contains("A process has resource ownership")
+                .doesNotContain("A user thread must map to a kernel thread");
+        assertThat(request.getAllValues().get(1).userPrompt()).contains("CANDIDATE ANSWER (untrusted", "instance of a program");
+    }
+
+    @Test
+    void removesAlternateEvaluationFramingBeforeSearchingProcessStateFacts() {
+        String prompt = "Using only the EECS3221 Operating Systems lecture-slide excerpts, name the five general process states "
+                + "and explain the difference between Ready and Waiting. Cite the specific slide. "
+                + "If the excerpts do not contain enough information to answer, say so.";
+        String retrieval = "name the five general process states and explain the difference between Ready and Waiting.";
+        when(searchService.search(1L, retrieval, 5)).thenReturn(List.of());
+
+        var answer = service.ask(1L, prompt);
+
+        assertThat(answer.insufficientContext()).isTrue();
+        verify(searchService).search(1L, retrieval, 5);
+        verifyNoInteractions(llmClient);
     }
 
     @Test

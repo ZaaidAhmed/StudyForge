@@ -6,6 +6,7 @@ import ca.yorku.eecs3311.coursepilot.application.dto.DocumentResponse;
 import ca.yorku.eecs3311.coursepilot.application.dto.ProgressSummary;
 import ca.yorku.eecs3311.coursepilot.application.dto.SummaryResult;
 import ca.yorku.eecs3311.coursepilot.application.service.*;
+import ca.yorku.eecs3311.coursepilot.infrastructure.artifact.AnswerArtifactStorageService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,10 +24,21 @@ class AgentToolManagerTest {
     private final SummarizationService summaries = mock(SummarizationService.class);
     private final FlashcardGenerationService flashcards = mock(FlashcardGenerationService.class);
     private final QuizGenerationService quizzes = mock(QuizGenerationService.class);
+    private final AnswerArtifactStorageService answerArtifacts = mock(AnswerArtifactStorageService.class);
     private final AgentToolManager tools = new AgentToolManager(progress, history,
             mock(RecommendationService.class), materials, mock(CourseSearchService.class),
             questions, flashcards, quizzes,
-            summaries, mock(StudyPlanService.class));
+            summaries, mock(StudyPlanService.class), answerArtifacts, mock(ConceptMasteryService.class));
+
+    @Test
+    void progressReviewIncludesEvidenceAssessedTopicMastery() {
+        when(progress.summarize(36L)).thenReturn(new ProgressSummary(36L, "Introductory Biology", 1, 100,
+                "STRONG", List.of(new ProgressSummary.TopicProgress("Photosynthesis", 100, "STRONG", 1))));
+
+        var result = tools.execute(new AgentPlanStep("GET_PROGRESS", Map.of()), 36L);
+
+        assertThat(result.output()).contains("Course mastery: 100%", "Tracked topics", "Photosynthesis: 100%", "strong");
+    }
 
     @Test
     void weakTopicResultsExcludeTheSeparateQuizPerformanceMetric() {
@@ -146,6 +158,22 @@ class AgentToolManagerTest {
                 "request", "Create a quiz with 3 questions from Software Design.pdf", "count", "3")), 36L);
 
         assertThat(result.output()).contains("3 new questions", "1 duplicate candidate(s) skipped");
+    }
+
+    @Test
+    void answerArtifactToolReturnsOnlyTheManagedFilenameTimestampDigestAndVerifiedReadback() {
+        String answer = "Round Robin moves the preempted process to the back of the ready queue.";
+        var createdAt = java.time.Instant.parse("2026-12-19T12:00:00Z");
+        when(answerArtifacts.capture(36L, answer)).thenReturn(
+                new AnswerArtifactStorageService.StoredAnswerArtifact("answer-abc.txt", answer,
+                        "a".repeat(64), createdAt));
+
+        var result = tools.execute(new AgentPlanStep("CAPTURE_ANSWER_ARTIFACT", Map.of("content", answer)), 36L);
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.output()).contains("answer-abc.txt", createdAt.toString(), "SHA-256: " + "a".repeat(64),
+                "Verified readback:", answer).doesNotContain("C:\\", "/data/");
+        verify(answerArtifacts).capture(36L, answer);
     }
 
     @Test
