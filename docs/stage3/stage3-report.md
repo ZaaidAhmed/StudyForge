@@ -140,9 +140,9 @@ I used the live Strategy Group `CAND-016`, version `1`, and the project's [`requ
 
 | KUMA outcome | Count | Interpretation |
 |---|---:|---|
-| Pass | 7 | Includes credential-status Case 01, the Case 03, Case 08, and Case 11 retests, CPU-scheduling Case 12, the passing process/thread replay, and bounded answer-artifact Case 14. Claim coverage was unavailable for Cases 01, 08, 11, and 14, so those passes do not prove every claim was reviewed. |
-| Issue | 3 | Judge findings are preserved and analyzed. Several requests were outside the documented StudyForge scope; some early responses were also too generic or unrelated. |
-| Findings | 5 | Findings across the latest selected-ten Judge report for each distinct Case. The initial Case 03, superseded Case 08, and initial Case 11 reports are retained as historical replay evidence. |
+| Pass | 8 | Includes credential-status Case 01, the Case 03, Case 05, Case 08, and Case 11 retests, CPU-scheduling Case 12, the passing process/thread replay, and bounded answer-artifact Case 14. Claim coverage was unavailable for Cases 01, 08, 11, and 14, so those passes do not prove every claim was reviewed. |
+| Issue | 2 | The latest results for quiz attempt Case 02 and Biology tutoring Case 06 remain `issue`; their findings are preserved and analyzed. |
+| Findings | 4 | Findings across the latest selected-ten Judge report for each distinct Case. Superseded issue reports remain in the replay history. |
 | Evidence gaps reported by Judge | 0 | This is distinct from claim coverage, which was `unavailable` in the saved reports. |
 | Inputs | 22 in selected latest-run set | Three Inputs in each of six retained original Cases, plus one Input in each of four newer Cases. Superseded Case 03, 05, 08, and 11 runs and two earlier process/thread replays bring the full selected-Case history to 40 official Input executions. |
 
